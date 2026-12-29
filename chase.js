@@ -279,3 +279,29 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){audio.pause();speaker.classList.remove('playing');cancel();stopRest();held=false;press=null}
  else reset();
 });
+
+// A local integrity check only. Never send or execute a visitor's file.
+(()=>{
+ const box=$('verify-download'),input=$('check-file'),out=$('check-result');
+ const checksum=$('checksum').textContent.trim();
+ const tell=(msg,pass)=>{out.textContent=msg;if(pass==null)delete out.dataset.pass;else out.dataset.pass=String(pass)};
+ let revision=0;
+ $('check-digest').textContent=checksum;
+ document.querySelectorAll('[data-verify]').forEach(button=>button.onclick=()=>{
+   tell('等待選取檔案');box.showModal();
+ });
+ box.onclose=()=>{revision++;input.value='';box.querySelector('details').open=false};
+ input.onchange=async()=>{
+   const id=++revision,file=input.files?.[0];
+   if(!file){tell('等待選取檔案');return}
+   if(file.size!==Number($('checksum').dataset.bytes)){tell('檔案大小和 7.2.0 版不符，請確認版本及下載來源。',false);return}
+   tell('正在本機比對…');
+   try{
+     const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
+     if(id!==revision)return;
+     const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
+     const pass=hash===checksum;
+     tell(pass?'✓ 檔案與本頁的 7.2.0 版相同。':'檔案內容不符，請勿執行。',pass);
+   }catch{if(id===revision)tell('瀏覽器無法完成比對。請查看下方的 SHA-256。',false)}
+ };
+})();

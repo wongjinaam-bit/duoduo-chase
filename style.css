@@ -136,4 +136,24 @@ kbd{font:inherit;font-weight:700;white-space:nowrap}details a{font-weight:700;te
 #food-options.compact #tray-close{grid-column:2;grid-row:1;padding:0;font-size:18px;width:19px}
 #desk #food-options.compact img{width:36px;height:34px}
 @media(max-width:370px){#food-options.compact{width:129px}#food-options.compact button[data-food]{padding-inline:1px;gap:2px}}
+.sign-info{margin-top:5px;line-height:1.75}
+[data-verify]{text-decoration:underline;text-underline-offset:3px;font-weight:700;color:var(--pine)}
+[data-verify]:hover{color:var(--coral)}
+#verify-download{width:min(475px,90vw);max-height:90dvh;overflow:auto;padding:clamp(20px,4vw,32px);border-radius:24px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);color:var(--ink);background:var(--paper);text-align:left;line-height:1.65}
+#verify-download::backdrop{background:#0b241f91}
+#verify-download form{position:absolute;top:12px;right:14px}
+#verify-download form button{border-radius:50%;width:36px;height:36px;line-height:1;font-size:25px}
+#verify-download .eyebrow{justify-content:start;font-size:.75rem;margin-right:20px}
+#verify-download h2{font-size:clamp(1.29rem,5vw,1.72rem);margin:12px 0}
+#verify-download p{font-size:.97rem}
+#verify-download .small{font-size:.82rem;margin-top:17px;color:#52695c}
+#verify-download .check-file{position:relative;display:inline-block;margin:20px 0 13px;background:var(--pine);border-radius:12px;padding:10px 18px;color:white;font-weight:bold;overflow:hidden}
+#verify-download .check-file:focus-within{outline:2px solid var(--coral);outline-offset:3px}
+.check-file input{position:absolute;cursor:pointer;opacity:0;inset:0;width:100%;height:100%}
+#check-result{font-size:.96rem;padding:9px 14px;border-radius:10px;background:#e5efdf}
+#check-result[data-pass=false]{background:#fce6df;color:#853918}
+#verify-download details{padding:8px 0;margin-top:10px;font-size:.85rem;overflow-wrap:anywhere}
+#verify-download summary{display:list-item;cursor:pointer;font-size:.92rem}
+#verify-download summary::after{display:none}
+#check-digest{user-select:all;font-size:.78rem;white-space:normal;overflow-wrap:anywhere}
 

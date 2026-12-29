@@ -7,11 +7,11 @@
 <meta name="description" content="多多、墨墨、柯基和雪球能跟著滑鼠跑，也能待在桌面陪你。試玩、下載，或到寵物工坊設計角色、配件和追逐目標。">
 <title>多多追鼠 · 會追著滑鼠跑的桌面寵物</title>
 <link rel="icon" href="assets/duo-34.png">
-<link rel="stylesheet" href="style.css?v=7.2">
+<link rel="stylesheet" href="style.css?v=7.2.1">
 <script src="metrics.js?v=7.2" defer></script>
 <script src="actions.js?v=7.2" defer></script>
 <script src="desk.js?v=7.2" defer></script>
-<script src="chase.js?v=7.2" defer></script>
+<script src="chase.js?v=7.2.1" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
@@ -33,6 +33,7 @@
 <p>慢慢移，牠陪你散步。快快滑，牠就拔腿追。<br>點「桌寵試玩」，把牠拖到你喜歡的角落。</p>
 <div class="hero-actions"><a class="primary" href="Duoduo.exe?v=7.2" download><svg class="icon"><use href="#download"/></svg>下載 Windows 版</a><a class="secondary workshop-link" href="studio.html">自訂寵物 <span>↗</span></a></div>
 <div class="meta">Windows 10 / 11 · x64　免安裝 · 17.8 MB</div>
+<div class="meta sign-info">尚未數位簽章，Windows 可能提示發行者不明。<button type="button" data-verify>核對下載檔</button></div>
 <a href="#film" class="watch">▷　看 25 秒動作實測</a>
 </div>
 <div class="demo">
@@ -157,9 +158,19 @@
 <details><summary>為什麼捲動網頁時不翻滾了？</summary><p>滾輪反應預設關閉。想讓牠翻滾，在追鼠時畫一個圈，或在「互動」開啟滾輪回應。選「裝扮 → 腳印」，左鍵會留一枚印記，右鍵會留一對。</p></details>
 <details><summary>照片、文字描述和滑鼠軌跡怎麼處理？</summary><p>內建搭配和 PNG 匯入都在瀏覽器內處理。若使用 AI，確認生成後才會把該步描述與相關圖片送至開發者的服務並交由 OpenAI 處理。服務以短期匿名識別碼管控用量，不在資料庫儲存描述或相片。桌面程式在本機以短暫的移動資料辨識手勢，不上傳或寫入軌跡檔。</p></details>
 <details><summary>支援哪些電腦？如何核對下載檔？</summary><p>適用於 Windows 10 / 11 x64。程式免安裝，尚未數位簽章，Windows 可能提示發行者不明。請確認下載來源與檔案。若舊版還在執行，先選「退出並還原指標」，再開新版，原有偏好會保留。</p>
-<p>Duoduo.exe 的 SHA-256</p><code>E749FD495B517E4168AD5CF49008F5046085CF457E9A75F06DD932DDEEA0F1A3</code></details>
+<p>Duoduo.exe · 7.2.0 · SHA-256　<button type="button" data-verify>在本機核對</button></p><code id="checksum" data-bytes="17840128">E749FD495B517E4168AD5CF49008F5046085CF457E9A75F06DD932DDEEA0F1A3</code></details>
 </div>
 </section>
 </main>
+<dialog id="verify-download" aria-labelledby="check-title">
+ <form method="dialog"><button aria-label="關閉核對視窗">×</button></form>
+ <div class="eyebrow">WINDOWS · 多多追鼠 7.2.0</div>
+ <h2 id="check-title">核對下載的程式</h2>
+ <p>選擇剛下載的 Duoduo.exe。比對會在你的瀏覽器內進行，不會執行或上傳檔案。</p>
+ <label class="check-file">選取下載的檔案<input type="file" id="check-file" accept=".exe" aria-label="選取已下載的多多追鼠"></label>
+ <div id="check-result" role="status" aria-live="polite">等待選取檔案</div>
+ <details><summary>查看這一版的 SHA-256</summary><code id="check-digest"></code></details>
+ <p class="small">這一版沒有數位簽章。比對只能確認檔案內容與本頁記錄相同，無法驗證發行者身分。若來源不明或核對失敗，請勿執行。</p>
+</dialog>
 <footer><div class="wrap"><a class="brand" href="#top"><svg><use href="#paw"/></svg>多多追鼠</a><a href="Duoduo.exe?v=7.2" download>下載 Windows 版 ↓</a></div></footer>
 </body></html>
