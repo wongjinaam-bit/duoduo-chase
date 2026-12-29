@@ -92,4 +92,48 @@ kbd{font:inherit;font-weight:700;white-space:nowrap}details a{font-weight:700;te
 @media(max-width:820px){.film{display:flex;flex-direction:column;gap:33px;padding:48px 0}.film .copy{width:100%}.film p{font-size:1rem}.watch{margin-top:13px}.chapters{display:grid;grid-template-columns:repeat(7,1fr)}.chapters button{padding:10px 0}}
 @media(max-width:495px){.chapters{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.chapters button span{font-size:15px}.film h2{font-size:30px}.film video{border-radius:15px;box-shadow:4px 4px 0 var(--ink)}}
 @media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}.stage img{transition:none}}
+.mode-tabs{display:flex;gap:3px;padding:3px;background:#f1f1e9;border-radius:14px;letter-spacing:0}
+.mode-tabs button{font-weight:700;padding:4px 14px;border-radius:11px;font-size:.88rem}
+.mode-tabs button[aria-pressed=true]{background:var(--pine);color:white}
+.mode-tabs button:hover:not([aria-pressed=true]){color:var(--coral)}
+#desk{background-color:#e2efda;background-image:radial-gradient(#86a98b44 1px,transparent 1.2px);cursor:auto}
+#desk [hidden],.demo [hidden]{display:none!important}
+#desk img{pointer-events:none}
+.desk-tools{position:absolute;display:flex;gap:6px;top:13px;left:15px;z-index:4}
+.desk-tools button{background:#fffdf6;border:1px solid #93ae95;border-radius:12px;padding:6px 12px;font-size:.86rem;font-weight:700}
+.desk-tools button:hover,.desk-tools button[aria-expanded=true]{background:var(--pine);border-color:var(--pine);color:white}
+#desk-pet{position:absolute;cursor:grab;touch-action:none;outline-offset:2px;display:block}
+#desk-pet.dragging{cursor:grabbing}
+#desk-pet img{width:100%;height:100%;object-fit:contain;object-position:bottom}
+#desk #game-item{z-index:1;object-fit:contain}
+#desk-info{pointer-events:none;position:absolute;bottom:16px;left:17px;color:#48624a;font-size:.87rem;font-weight:700;z-index:-1}
+#desk-info.other-side{left:auto;right:17px}
+#desk #wish{position:absolute;width:96px;height:96px;z-index:2}
+#desk #wish img{width:100%;height:100%;filter:drop-shadow(0 2px 0 #1b4a251a)}
+#food-options{display:flex;align-items:center;gap:6px;position:absolute;top:58px;left:14px;background:var(--paper);padding:10px;border:1.5px solid var(--ink);border-radius:17px;box-shadow:3px 4px 0 var(--ink);z-index:5}
+#food-options button{display:grid;justify-items:center;border-radius:11px;background:#ffecd9;padding:5px 10px 10px;font-size:.9rem;font-weight:700}
+#food-options button:hover{box-shadow:inset 0 0 0 2px var(--pine)}
+#food-options button:nth-child(2){background:#e4efde}
+#food-options button:nth-child(3){background:#ffefc3}
+#desk #food-options img{position:static;object-fit:contain;width:64px;height:59px;filter:none}
+#food-options #tray-close{padding:2px 7px;align-self:start;background:transparent;font-size:19px;border-radius:9px}
+@media(max-width:820px){.chapters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:540px){
+ .mode-tabs button{padding:3px 11px;font-size:.8rem}
+ .desk-tools{top:9px;left:9px;gap:4px}
+ .desk-tools button{padding:4px 9px;font-size:.82rem}
+ #desk-info{font-size:.74rem;left:10px;bottom:10px}
+ #desk-info.other-side{right:10px}
+ #food-options{top:46px;left:9px;gap:4px;padding:6px}
+ #food-options button{font-size:.8rem;padding:3px 6px 8px}
+ #desk #food-options img{width:52px;height:47px}
+}
+@media(max-width:355px){.mode-tabs button{padding:3px 8px}.lamps{left:8px;gap:3px}.lamps b{width:8px;height:8px}}
+#food-options.near-right{right:12px;left:auto}
+#food-options.compact{display:grid;grid-template-columns:1fr 19px;padding:5px;gap:4px;width:143px;top:48px;left:9px}
+#food-options.compact.near-right{left:auto;right:9px}
+#food-options.compact button[data-food]{grid-column:1;display:flex;align-items:center;justify-content:start;gap:5px;padding:2px 5px;font-size:.8rem}
+#food-options.compact #tray-close{grid-column:2;grid-row:1;padding:0;font-size:18px;width:19px}
+#desk #food-options.compact img{width:36px;height:34px}
+@media(max-width:370px){#food-options.compact{width:129px}#food-options.compact button[data-food]{padding-inline:1px;gap:2px}}
 

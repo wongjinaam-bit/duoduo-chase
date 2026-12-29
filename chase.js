@@ -58,7 +58,7 @@ function stopRest(){
 }
 function idle(){
   stopRest();pose=34;speed=sprint=0;defer();
-  if(reduce.matches||!visible||document.hidden||playing||held)return;
+  if(stage.hidden||reduce.matches||!visible||document.hidden||playing||held)return;
   const token=idleToken;
   let i=0;
   function rest(){
@@ -71,6 +71,7 @@ function idle(){
   idleTick=setTimeout(rest,4860);
 }
 function reset(){
+  if(stage.hidden)return;
   w=stage.clientWidth;h=stage.clientHeight;
   const v=(Number(size.value)-64)/176;
   scale=Math.min((h-48)/157,(w-38)/205)*(.33+.67*Math.pow(v,.7));
@@ -98,6 +99,7 @@ function cancel(){
   turns=[];action=playing=0;flip=false;releaseCard();stage.dataset.busy='false';stage.dataset.turning='false';
 }
 async function react(id,button=null,reverse=false){
+  if(stage.hidden&&!button)return;
   if(!button&&id===playing&&[36,37].includes(id))return;
   cancel();stopRest();playing=id;
   const token=serial,frames=sequence[id];
@@ -217,13 +219,24 @@ stage.onkeydown=e=>{
   if(dx||dy){e.preventDefault();follow(clamp(x+dx*22,8,w-8),clamp(y+dy*22,8,h-8))}
   else if(e.key===' '||e.key==='Enter'){e.preventDefault();react(36)}
 };
-stage.onblur=leave;speaker.onclick=()=>react(48);size.oninput=setSize;
+const deskPreview=window.createDeskPreview({current:()=>({pet:who,size:Number(size.value)}),voice:playCall});
+function changeMode(park){
+  cancel();stopRest();held=false;press=null;deskPreview.stop();
+  stage.hidden=park;$('desk').hidden=!park;
+  $('chase-tab').setAttribute('aria-pressed',String(!park));
+  $('desk-tab').setAttribute('aria-pressed',String(park));
+  if(park){deskPreview.refresh()}else reset();
+}
+$('desk-tab').onclick=()=>changeMode(true);
+$('chase-tab').onclick=()=>changeMode(false);
+stage.onblur=leave;speaker.onclick=()=>deskPreview.active()?deskPreview.sound():react(48);
+size.oninput=()=>{setSize();deskPreview.refresh()};
 pets.forEach(p=>p.onclick=()=>{
   cancel();who=p.dataset.pet;name=p.textContent.trim();actor.alt=name;$('heroName').textContent=name;
   audio.pause();speaker.classList.remove('playing');
   pets.forEach(b=>b.setAttribute('aria-pressed',String(p===b)));
   moves.forEach(b=>b.querySelector('img').src=frame(still[b.dataset.action]||b.dataset.action));
-  syncWorkshop();reset();
+  syncWorkshop();reset();deskPreview.swap();
 });
 moves.forEach(b=>b.onclick=()=>react(Number(b.dataset.action),b));
 setSize();new ResizeObserver(reset).observe(stage);
@@ -236,7 +249,8 @@ const guideDescriptions=[
  '選好帽子或蝴蝶結，點「試穿走一圈」。還能換成腳印、調整入睡時間，以及在支援的擷取工具裡隱藏寵物。',
  '為六種手勢換動作。把 .duopet 拖到清單，或點「匯入寵物」。頭像列可滾動，也能用下方橫桿切換收藏。',
  '選香烤魚、嫩雞丁或胡蘿蔔，等牠低頭吃完。出場每四分鐘消耗一點飽食度，離線時不扣。',
- '停下時送愛心、撿回玩具後擊掌、歪頭撒嬌。點頭像下方的親密度，就能查看下一個解鎖的反應。'
+ '停下時送愛心、撿回玩具後擊掌、歪頭撒嬌。點頭像下方的親密度，就能查看下一個解鎖的反應。',
+ '點右上角「桌寵模式」，就能拖曳定位、設定入睡時間、快速陪玩或回右下角。想安靜時，到「陪伴」關閉陪玩邀請。'
 ];
 const chapters=[...document.querySelectorAll('[data-guide]')];
 function showGuide(index){
@@ -258,6 +272,7 @@ function syncWorkshop(){
  document.querySelectorAll('.workshop-link').forEach(a=>a.href='studio.html?pet='+key);
 }
 syncWorkshop();
+if(new URLSearchParams(location.search).get('mode')==='desk')changeMode(true);
 stage.addEventListener('pointerenter',preload,{once:true});
 stage.addEventListener('focus',preload,{once:true});
 document.addEventListener('visibilitychange',()=>{
