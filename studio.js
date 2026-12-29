@@ -18,17 +18,111 @@ const file=id=>assets+id+'.png';
 const names=['多多','墨墨','雪球','柯基'],species=['duo','ink','bun','dog'];
 const targets=['原指標','小老鼠','紅點','腳印','自訂','雷射筆','毛線球','飛盤'];
 const hats=['原樣','聖誕帽','派對帽','皇冠','蝴蝶結'],hatArt=['','santa','party','crown','bow'];
-const traits=['活潑','黏人','慵懶','高冷'],voices=['貓咪','兔子','柯基'],sounds=['meow','bunny','dog'];
+const traits=['活潑','黏人','慵懶','高冷'],voices=['貓咪','兔子','狗狗'],sounds=['meow','bunny','dog'];
 const gestures=['左鍵','右鍵','輕晃','大力晃','載入中','滾輪'],responses=['預設','揮爪','歪頭','翻滾','撒嬌','趴睡','跳起'];
 const poses=[0,1,2,3,8,9,10,11,34,36,40,42,37,45,51,55];
 const steps=['選主角','追什麼','動作和聲音','帶回桌面'];
-let pet=0,step=0,who=names[0],nature=0,hat=0,cursor=1,voice=0,bindings=[0,0,0,0,0,0],motion=0,style='original';
+let pet=0,step=0,who=names[0],nature=0,hat=0,cursor=1,voice=0,bindings=[0,0,0,0,0,0],motion=0,style='photo';
 let mode='preset',customGoal=false,customAct=false,trigger=0,playing=false,available=false,invite=false,submitting=false;
 let custom=[],targetFrame=null,extra=[],reference=null,artRef=null,animation,promptText={pet:'',target:'',move:''};
 let named=false,raw={},notice='',audio=new Audio(),finished=false;
+const query=new URLSearchParams(location.search);
+const artNames={photo:'寫實攝影',original:'手繪繪本',sticker:'卡通貼紙',pixel:'像素風'};
+const artNotes={photo:'自然比例、真實毛色和光線',original:'細膩筆觸與柔和色彩',sticker:'圓潤輪廓和鮮明色塊',pixel:'有復古遊戲感的方格線條'};
+const styleKey=s=>Object.hasOwn(artNames,s)?s:'photo';
+let chosenStyle='photo',byDescription=false,album=null,pendingAlbum=null,stepHistory={},badSheet={};
+let alignment=null,shownPose=34,mealStep=0;
+
+const isDemo=()=>mode==='demo'&&!custom.length;
+const illustrative=()=>isDemo()||mode==='ai'&&!custom.length;
+const sampleKey=()=>styleKey(style);
+const demoStill=k=>file('collie-'+styleKey(k)+'-seat');
+const asAlbum=()=>illustrative()&&album?.key===sampleKey()?album.frames:null;
+const isAtlas=()=>!!custom.length||illustrative();
+const previewName=()=>illustrative()?'小牧 · 畫風示範':who.trim()||'小夥伴';
+const sources={preset:'內建寵物',ai:'AI 創作',png:'匯入圖片',demo:'畫風範例'};
+const sourceTitle={preset:'今天想帶誰回家？',ai:'描述你想養的寵物',png:'匯入現成動作圖',demo:'一隻邊牧，四種畫風'};
+const selectedStyle=()=>byDescription?'custom':styleKey(style);
+const rbStyle=()=>mode==='preset'?'original':chosenStyle;
+const foods=[['香烤魚','fish',32],['嫩雞丁','chicken',36],['胡蘿蔔','carrot',28]];
+let selectedPlate=0;
+const plateFile=k=>file(foods[selectedPlate][1]+['','-half','-bowl'][k-1]);
+const sampleFrames=async key=>{
+ if(album?.key===key)return album;
+ if(pendingAlbum?.key===key)return pendingAlbum.promise;
+ const promise=(async()=>{
+  const r=await fetch(file('collie-'+(key==='photo'?'atlas':key)),{signal:AbortSignal.timeout(30000)});
+  if(!r.ok)throw Error('範例暫時無法載入。');
+  const data=await readData(await r.blob());
+  const frames=await tiles(data,4);
+  const fresh={key,data,frames};
+  if(pendingAlbum?.key===key)album=fresh;
+  return fresh;
+ })();
+ pendingAlbum={key,promise};
+ try{return await promise}finally{if(pendingAlbum?.promise===promise)pendingAlbum=null}
+};
+function readData(file){
+ return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('讀取失敗'));reader.readAsDataURL(file)});
+}
+function asSource(image){
+ const {width:w,height:h}=image;
+ return resize(image,w,h,0,0,w,h).toDataURL('image/png');
+}
+async function withPreview(run){
+ if(!illustrative()||asAlbum())return run();
+ const key=sampleKey(),token=playbackToken;
+ $('caption').textContent='正在載入小牧的動作…';
+ try{
+  await sampleFrames(key);
+  if(illustrative()&&key===sampleKey()&&token===playbackToken)run();
+ }catch{if(token===playbackToken)$('caption').textContent='這組範例載入失敗，再試一次。'}
+}
+function clearActor(){
+ custom=[];artRef=null;extra=[];customAct=false;delete raw.pet;delete raw.move;
+ delete stepHistory.pet;delete stepHistory.move;delete badSheet.pet;delete badSheet.move;
+}
+async function collie(key,keep=false){
+ if(submitting||step)return;
+ key=styleKey(key);
+ if((raw.pet&&mode!=='demo'||raw.move)&&!confirm('切換範例會取代目前的主角與專屬動作。已儲存原圖了嗎？'))return;
+ if(mode==='demo'&&custom.length&&chosenStyle===key)return;
+ submitting=true;stop();root.setAttribute('aria-busy','true');
+ const controls=[...root.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled);
+ controls.forEach(el=>el.disabled=true);$('caption').textContent='載入'+artNames[key]+'…';
+ let error='';
+ try{
+  const item=await sampleFrames(key);
+  clearActor();custom=item.frames;raw.pet=item.data;artRef=asSource(custom[8].canvas);
+  chosenStyle=style=key;byDescription=false;
+  if(!keep||!named){who='小牧';named=false}
+  pet=3;voice=keep?voice:2;
+  mode='demo';finished=false;
+  if(!live&&query.get('example')==='collie'){
+   const url=new URL(location.href);url.searchParams.set('style',key);history.replaceState(null,'',url);
+  }
+ }catch(err){error='這組範例載入失敗，請稍後再試。'}
+ finally{
+  submitting=false;root.removeAttribute('aria-busy');controls.forEach(el=>el.disabled=false);
+  render();
+  if(error)say(error,true);
+ }
+}
+function styleCards(demo){
+ return '<div class="choices styles" role="group" aria-label="畫風">'+Object.keys(artNames).map(k=>
+ choice((demo?'demo:':'style:')+k,artNames[k],!byDescription&&style===k,demoStill(k))).join('')+'</div>';
+}
+function demoForm(){
+ return '<p class="tip">選一種畫風試玩。這四套都是現成素材，可以免費帶回桌面。</p>'+styleCards(true)+
+ '<div class="example-note"><span>'+artNotes[sampleKey()]+'</span><button data-pick="mode:ai">用這種畫風創作 ↗</button></div>'+
+ (custom.length?imageResult('pet'):'<p class="micro">點選上方任一畫風即可載入。</p>');
+}
+style=styleKey(query.get('style'));
+if(query.get('example')==='collie'){mode='demo';pet=3;voice=2;who='小牧'}
+else if(query.get('mode')==='ai'){mode='ai';who='小夥伴'}
 {
  const picked=Number(new URLSearchParams(location.search).get('pet'));
- if(Number.isInteger(picked)&&picked>0&&picked<4){pet=picked;who=names[pet];voice=Math.max(0,pet-1)}
+ if(mode==='preset'&&Number.isInteger(picked)&&picked>0&&picked<4){pet=picked;who=names[pet];voice=Math.max(0,pet-1)}
 }
 root.innerHTML=`
 <header><nav><a class="brand" href="${website}"><img width="39" height="48" alt="" src="${file('duo-34')}">多多追鼠</a>
@@ -39,12 +133,13 @@ root.innerHTML=`
   <div class="bar"><b>即時預覽</b><button id="sound" aria-label="試聽叫聲" title="試聽叫聲">${icon('audio')}</button></div>
   <div class="plaza" id="plaza" role="button" tabindex="0" aria-label="左鍵或右鍵試看寵物反應">
    <span class="twinkle">✦</span><span class="twinkle small">✦</span>
-   <div class="stand" id="stand"><img id="pet" alt="寵物"><img id="hat" alt="" hidden></div>
+   <div class="stand" id="stand"><img id="pet" alt="寵物"><img id="hat" alt="" hidden><img id="dish" alt="" hidden></div>
    <img id="prey" alt="追逐目標"><span id="caption" class="foot" role="status">輕點角色試試</span>
   </div>
   <div class="summary"><div><h2 id="nickname"></h2><span id="traits"></span></div>
   <button id="play">試播走路</button></div>
   <div id="try" class="try"></div>
+  <div id="snacks" aria-label="選一種食物試吃" role="group" hidden>${foods.map(([label,pic,n],i)=>'<button data-meal="'+i+'"><img src="'+file(pic)+'" alt=""><b>'+label+'</b><small>飽食 +'+n+'</small></button>').join('')}</div>
  </aside>
  <section class="editor">
   <div id="steps" class="stepper"></div>
@@ -53,6 +148,7 @@ root.innerHTML=`
   <div class="bottom"><button id="previous" class="plain">上一步</button><button class="solid" id="next"></button></div>
  </section>
 </div>
+<dialog id="viewer"><div><a id="fullSave" download>下載原圖</a><button id="close-view">關閉 ×</button></div><img id="fullImage" alt="完整圖片"></dialog>
 <footer>作品在瀏覽器內打包。只有確認使用 AI 時，才會送出當步描述與相關圖片。<a href="${website}#faq">常見問題</a></footer>`;
 let outfitText='',outfitOpen=false,quotaPerDay=0,latestCost='';
 function outfitForm(){
@@ -84,26 +180,74 @@ function dressByWords(){
  if(!matched.length){$('outfit-note').textContent='還沒找到對應的選項。試試「慵懶的雪球，戴派對帽，追飛盤」。';return}
  finished=false;render();$('outfit-note').textContent='已搭配 '+matched.join('、')+'。';if(bindings[1])tryMove(1);
 }
-const path=i=>custom.length?custom[i].src:file(species[pet]+'-'+poses[i]);
+const path=i=>custom.length?custom[i].src:illustrative()?asAlbum()?.[i]?.src||demoStill(sampleKey()):file(species[pet]+'-'+poses[i]);
 function choice(id,label,selected,img='',cls=''){
  return '<button type="button" class="pick '+cls+'" data-pick="'+id+'" aria-pressed="'+selected+'">'+(img?'<img draggable="false" alt="" src="'+img+'">':'')+esc(label)+'</button>';
 }
 function group(title,items,cls=''){return '<div class="field"><h3>'+title+'</h3><div class="choices '+cls+'">'+items.join('')+'</div></div>'}
-function drawFrame(i=8,src){
- const image=$('pet'),next=src||path(i);if(image.getAttribute('src')!==next)image.src=next;image.alt=who;
- $('stand').className='stand '+(i<8?'side':'')+([10,14,15].includes(i)?' low':'');
- const decoration=$('hat');decoration.hidden=hat===0||i===14||i===15;
- if(hat){decoration.src=file(hatArt[hat]);decoration.className=hat===4?'collar':''}
+// Object-fit leaves horizontal or vertical padding. Measure the rendered
+// silhouette, then place the hat brim / knot at its own per-frame landmark.
+function attach(){
+ const image=$('pet'),hatEl=$('hat'),stand=$('stand');
+ if(!image.complete||!image.naturalWidth||!stand.offsetWidth)return;
+ const idx=isAtlas()?4:pet;
+ const mark=alignment?.[idx]?.[shownPose]||[63,14,65,51,0,22];
+ const [hx,hy,bx,by,head,scale,chest=head]=mark, bow=hat===4;
+ const degrees=bow?chest:head, ang=degrees*Math.PI/180;
+ const width=stand.clientWidth, height=stand.clientHeight;
+ const key=image.getAttribute('src').split('/').pop().replace(/\.png(\?.*)?$/,'');
+ const dims=isAtlas()?null:window.DuoFrames?.[key];
+ const unit=Math.min(height/(hat&&!bow?186:162),width/220);
+ const side=stand.classList.contains('side'),low=stand.classList.contains('low');
+ const maxWidth=mealStep?width*.86:width;
+ const maxHeight=height*(low?.73:side?.83:hat&&!bow?.88:1);
+ const fit=Math.min(maxWidth/image.naturalWidth,maxHeight/image.naturalHeight,
+  dims?unit*Math.min(dims[0]/image.naturalWidth,dims[1]/image.naturalHeight):Infinity);
+ const iw=image.naturalWidth*fit,ih=image.naturalHeight*fit;
+ const x=(width-iw)*.5+(shownPose===64&&!isAtlas()?unit*7.4:0)-(mealStep?width*.065:0);
+ const y=height-ih;
+ Object.assign(image.style,{width:iw+'px',height:ih+'px',left:x+'px',top:y+'px'});
+ if(mealStep){
+  const plate=width*.267;
+  Object.assign($('dish').style,{width:plate+'px',left:Math.min(width-plate*.39,x+iw-plate*.31)+'px',bottom:-plate*.30+'px'});
+ }
+ if(!hat)return;
+ const base=dims?240*unit:Math.min(width*1.20,Math.max(iw,ih)/(side?.83:.66));
+ const size=Math.max(16,base*scale*.01*(bow?.67:1));
+ const offset=size*(bow?0:hat===1?.27:hat===2?.33:.252);
+ const tx=x+iw*(bow?bx:hx)/100+Math.sin(ang)*offset;
+ const ty=y+ih*(bow?by:hy)/100-Math.cos(ang)*offset;
+ Object.assign(hatEl.style,{width:size+'px',height:size+'px',top:ty+'px',left:tx+'px',transform:'translate(-50%,-50%) rotate('+degrees+'deg)'});
 }
+function drawFrame(i=8,src){
+ const image=$('pet'),next=src||path(i),stand=$('stand');
+ const match=next.match(/-(meal)?(\d+)\.png(?:\?|$)/);
+ const rawId=match?Number(match[2]):poses[i]??34;
+ shownPose=isAtlas()?i:match?.[1]?57+rawId:rawId>=77?rawId-16:rawId;
+ const side=i<8||(!isAtlas()&&((shownPose>=41&&shownPose<=46)||(shownPose>=57&&shownPose<=60)));
+ const low=isAtlas()?[10,14,15].includes(i):[39,40,49,50,51,52,55,56].includes(shownPose)||shownPose>=69&&shownPose<=76;
+ stand.className='stand '+(side?'side ':'')+(low?'low ':'')+(hat&&hat!==4?'with-hat ':'')+(mealStep?'eating':'');
+ const decoration=$('hat');decoration.hidden=!hat;
+ if(hat){
+  if(decoration.getAttribute('src')!==file(hatArt[hat]))decoration.src=file(hatArt[hat]);
+  decoration.className=hat===4?'collar':'';
+ }
+ if(image.getAttribute('src')!==next)image.src=next;
+ image.alt=previewName();
+ attach();
+}
+$('pet').addEventListener('load',attach);
+if('ResizeObserver' in window)new ResizeObserver(attach).observe($('stand'));
+fetch(assets+'anchors.json').then(r=>r.ok?r.json():null).then(a=>{alignment=a;attach()}).catch(()=>{});
 function update(){
  const goal=customGoal?'自訂':targets[cursor];
- if(!playing)$('caption').textContent=mode!=='preset'&&!custom.length?'示意角色 · 尚未載入動作圖':customGoal&&!targetFrame?'尚未選好自訂目標':'輕點角色試試';
- $('nickname').textContent=who.trim()||'小夥伴';
+ if(!playing)$('caption').textContent=illustrative()?'畫風範例 · 尚未生成你的寵物':mode==='demo'?artNames[chosenStyle]+' · 小牧的 16 格動作':mode!=='preset'&&!custom.length?'示意角色 · 尚未載入動作圖':customGoal&&!targetFrame?'尚未選好自訂目標':'輕點角色試試';
+ $('nickname').textContent=previewName();
  $('traits').textContent=traits[nature]+'　·　'+goal+'　·　'+hats[hat];
  const mouse=$('prey');mouse.hidden=false;mouse.className='';
  if(customGoal&&targetFrame)mouse.src=targetFrame.src;
- else if([1,5,6,7].includes(cursor))mouse.src=file(['','mouse-0','','','','laser','yarn','disc'][cursor]);
- else if(cursor===3)mouse.src=assets+'paw.svg',mouse.className='paw';
+ else if([1,5,6,7].includes(cursor))mouse.src=file(['','mouse-0','','','','pen','yarn','disc'][cursor]);
+ else if(cursor===3)mouse.src=file('print-'+(isAtlas()?['duo','bun','dog'][voice]:species[pet])),mouse.className='paw';
  else if(cursor===2)mouse.src=file('laser'),mouse.className='dot';
  else mouse.hidden=true;
  document.querySelectorAll('#steps button').forEach((el,i)=>{el.className=i===step?'current':i<step?'complete':'';el.disabled=i>step||submitting});
@@ -112,9 +256,9 @@ function update(){
 let playbackToken=0,walking=false;
 const loadedFrames=new Map();
 function stop(){
- playbackToken++;clearTimeout(animation);playing=walking=false;
+ playbackToken++;clearTimeout(animation);playing=walking=false;mealStep=0;$('dish').hidden=true;
  $('play').textContent='試播走路';$('plaza').classList.remove('waiting','cute','fall','buffering');
- $('stand').getAnimations().forEach(a=>a.cancel());update();
+ $('stand').getAnimations().forEach(a=>a.cancel());$('stand').style.transform='';openTray(false);update();
 }
 function warm(src){
  if(src.startsWith('data:'))return sourceImage(src);
@@ -127,14 +271,14 @@ function warm(src){
 async function animate(frames,rate=125,forever=false,jump=false){
  stop();playing=true;
  const token=playbackToken;
- const list=frames.map(i=>typeof i==='number'?{id:i,src:path(i)}:{id:i.id??8,src:i.src});
+ const list=frames.map(i=>typeof i==='number'?{id:i,src:path(i)}:{...i,id:i.id??8});
  const chaseMouse=forever&&!customGoal&&cursor===1;
  const mice=chaseMouse?Array.from({length:6},(_,i)=>file('mouse-'+i)):[];
  walking=forever;
  if(forever){$('play').textContent='停止試播';$('caption').textContent='慢走 · 奔跑'}
  const mark=setTimeout(()=>{if(token===playbackToken)$('plaza').classList.add('buffering')},180);
  try{
-  await Promise.all([...new Set([...list.map(i=>i.src),...mice])].map(warm));
+  await Promise.all([...new Set([...list.map(i=>i.src),...list.filter(i=>i.plate).map(i=>plateFile(i.plate)),...mice])].map(warm));
  }catch{
   if(token===playbackToken){stop();$('caption').textContent='這組圖片尚未載好，請再試一次。'}
   return;
@@ -144,34 +288,67 @@ async function animate(frames,rate=125,forever=false,jump=false){
  let index=0;
  function frame(){
   if(token!==playbackToken)return;
-  const obj=list[index%list.length];drawFrame(obj.id,obj.src);
+  const obj=list[index%list.length];mealStep=obj.plate||0;
+  if(mealStep){$('dish').src=plateFile(mealStep);$('dish').hidden=false;$('prey').hidden=true}
+  $('stand').style.transform=obj.mirror?'scaleX(-1)':'';
+  drawFrame(obj.id,obj.src);
   if(chaseMouse)$('prey').src=mice[index%6];
   index++;
-  const delay=forever?(obj.id<4?112:74):rate;
+  const delay=obj.delay||(forever?(obj.id<4?112:74):rate);
   animation=setTimeout(!forever&&index>=list.length?stop:frame,delay);
  }
  frame();
  if(jump&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('stand').animate([{translate:'0 0'},{translate:'0 -24px'},{translate:'0 0'}],{duration:530});
 }
 function testWalk(){
+ if(illustrative()&&!asAlbum())return withPreview(testWalk);
  if(walking)return stop();
- if(custom.length)return animate([0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7],120,true);
+ if(isAtlas())return animate([0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7],120,true);
  const order=[0,1,2,3,4,7,5,6,8,15,9,10,11,12,13,14];
  return animate(order.map(i=>({id:i<8?i%4:4+i%4,src:file(species[pet]+'-'+i)})),120,true);
 }
+function openTray(visible){
+ $('snacks').hidden=!visible;
+ $('try').querySelector('[data-move="6"]')?.setAttribute('aria-expanded',String(visible));
+}
+function eat(k){
+ if(illustrative()&&!asAlbum())return withPreview(()=>eat(k));
+ selectedPlate=k;
+ const a=isAtlas();
+ const chew=(k,delay,plate)=>({
+    id:a?[11,13,13,9][k]:11,
+    src:a?path([11,13,13,9][k]):file(species[pet]+'-meal'+k),delay,plate
+ });
+ const list=[chew(0,380,1)];
+ for(let k=0;k<3;k++)list.push(chew(1,190,k?2:1),chew(2,280,k?2:1),chew(0,180,k?2:1));
+ list.push(chew(3,650,3));
+ animate(list);
+ $('caption').textContent='餵食 · '+foods[k][0]+'　飽食 +'+foods[k][2];
+}
 function tryMove(slot){
- if(customAct&&extra.length&&slot===trigger){animate(extra,220);$('caption').textContent=gestures[slot]+' · 自訂動作';return}
- const kind=bindings[slot], caption=kind?responses[kind]:['眨眼抬爪','好奇歪頭','左右張望','暈倒','陪你等','翻滾'][slot];
- const rawFrame=id=>({src:file(species[pet]+'-'+id)});
- const standard=[[8,9,9,8],[8,12,12,12,8],[8,12,8,12,8],[8,13,14,15,15,15,8],[8,8,8,8,8,8,8],[13,14,14,9,8]];
- const full=[[34,36,36,34],[34,37,37,37,34],[34,47,37,47,34],[34,53,54,55,56,55,55,34],[34,34,34,34,34,34,34],[49,50,51,52,34]];
- const special=[[],[8,9,11,11,8],[8,12,12,12,8],standard[5],[8,9,12,9,8],[9,10,10,10,8],[8,13,13,8]];
- const actions=kind?(kind===3&&!custom.length?full[5].map(rawFrame):special[kind]):custom.length?standard[slot]:full[slot].map(rawFrame);
- animate(actions,kind===3||!kind&&slot===5?115:150,false,kind===6);
- $('caption').textContent=gestures[slot]+' · '+caption;
- if(!kind&&slot===4)$('plaza').classList.add('waiting');
- if(kind===4)$('plaza').classList.add('cute');
- if(kind===3||!kind&&[3,5].includes(slot))$('plaza').classList.add('fall');
+ if(slot===6){
+  const show=$('snacks').hidden;stop();openTray(show);
+  if(show)$('caption').textContent='選一道點心，看看牠怎麼吃';
+  return;
+ }
+ if(illustrative()&&!asAlbum())return withPreview(()=>tryMove(slot));
+ if(customAct&&extra.length&&slot===trigger){animate(extra.map((it,i)=>({...it,id:17+i})),240);$('caption').textContent=gestures[slot]+' · 自訂動作';return}
+ const kind=bindings[slot]||0, caption=kind?responses[kind]:['伸手擊掌','好奇歪頭','左右張望','暈倒','陪你等','翻滾','餵食','打瞌睡','撒嬌'][slot];
+ const act=kind?[0,0,1,5,9,7,10][kind]:(slot===8?9:slot);
+ const m=window.DuoMotion;
+ const native=[m.paw,m.tilt,m.look,m.dizzy,m.wait,m.roll,null,[...m.loaf.slice(0,5),...m.sleep.slice(0,8)],null,m.tilt,null];
+ const atlas=(seq,timing)=>seq.map((id,i)=>({id,src:path(id),delay:timing[i]}));
+ let actions;
+ if(!isAtlas()&&native[act]){
+  actions=native[act].map(({tile,delay,mirror})=>({src:file(species[pet]+'-'+tile),id:8,delay,mirror}));
+ }else if(act===0)actions=atlas([8,11,8],[120,1220,140]);
+ else if(act===1)actions=atlas([8,12,9,12,8],[210,750,170,490,180]);
+ else if(act===7)actions=atlas([8,9,10,9,10,9],[270,320,1600,210,1550,320]);
+ else actions=({2:[8,12,8,12,8],3:[8,13,14,15,15,15,8],4:[8,8,9,8,8,8,8],5:[13,14,14,9,8],9:[8,9,12,9,8],10:[8,13,13,8]})[act];
+ animate(actions,act===5?192:165,false,act===10);
+ $('caption').textContent=(gestures[slot]||(slot===8?'親密':'待機'))+' · '+caption;
+ if(act===4)$('plaza').classList.add('waiting');
+ if(act===9)$('plaza').classList.add('cute');
 }
 function say(text,fail=false){$('notice').className=fail?'error':'';$('notice').textContent=text;}
 function options(labels,value){return labels.map((x,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(x)+'</option>').join('')}
@@ -180,13 +357,21 @@ function upload(kind,caption,photo=false){
 }
 function aiForm(kind){
  const title={pet:'想養一隻什麼樣的寵物？',target:'想讓牠追什麼？',move:'想換成什麼動作？'}[kind];
- const example={pet:'例如，繫著綠色領巾，耳朵一大一小的赤狐',target:'例如，拖著一小段線的草莓色毛線球',move:'例如，抬起右爪，向我揮兩下'}[kind];
- const note=!available?'<p class="caution">AI 生圖尚未開放。可以先用內建角色，或匯入透明 PNG。</p>':'<p class="micro">由開發者提供生成額度，不需要你的 API 金鑰。每次生成一張，每日每人最多 '+quotaPerDay+' 張。</p>';
- return `<div class="draw"><label for="wish">${title}</label>
+ const example={pet:'例如，真實攝影風的銀灰貴賓犬，杏色垂耳，脖子繫著藍方巾',target:'例如，拖著一小段線的草莓色毛線球',move:'例如，抬起右爪，向我揮兩下'}[kind];
+ const liveStyle=kind==='pet'?selectedStyle():rbStyle();
+ const styleName=artNames[liveStyle]||'依照文字描述';
+ const note=!available?'<div class="offline"><strong>AI 生圖尚未開放</strong><span>目前可免費試玩範例或匯入現成圖片。</span></div>':'<p class="micro">由開發者提供生成額度。每次產生一張圖，每人每天最多 '+quotaPerDay+' 張。重新生成也會使用一次額度。</p>';
+ const last=raw[kind]?'<p class="micro">更改描述或畫風後，按「重新生成」才會更新作品。重設不會再扣額度。</p>':'';
+ return `<div class="draw">
+  ${kind==='pet'?'<p class="tip">輸入你想要的寵物和畫風，也可以加一張參考照片。生成後可先試播，不喜歡再重設。</p>':''}
+  <label for="wish">${title}</label>
   <textarea id="wish" rows="3" maxlength="240" placeholder="${example}">${esc(promptText[kind])}</textarea>
-  ${kind==='pet'?'<div class="row">'+upload('photo',reference?'換一張照片':'加參考照片',true)+(reference?'<img class="ref" alt="已選參考照片" src="'+reference+'"><button data-clear="reference">移除</button>':'')+'</div><div class="choices"><button class="pick" data-pick="style:original" aria-pressed="'+(style==='original')+'">繪本</button><button class="pick" data-pick="style:sticker" aria-pressed="'+(style==='sticker')+'">貼紙</button><button class="pick" data-pick="style:pixel" aria-pressed="'+(style==='pixel')+'">像素</button></div>':''}
+  ${kind==='pet'?'<div class="row">'+upload('photo',reference?'換一張照片':'加參考照片',true)+(reference?'<img class="ref" alt="已選參考照片" src="'+reference+'"><button data-clear="reference">移除</button>':'<span class="micro">選填 · JPG 或 PNG</span>')+'</div><div class="style-heading"><b>畫風</b><button class="by-text" data-pick="free:1" aria-pressed="'+byDescription+'">'+(byDescription?'✓ ':'')+'依照我的文字描述</button></div>'+styleCards(false):'<p class="micro">沿用主角畫風 · '+styleName+'</p>'}
   ${invite?'<label>邀請碼<input type="password" id="invite" autocomplete="off" maxlength="128"></label>':''}
-  ${note}<button id="generate" class="solid" data-kind="${kind}" ${available?'':'disabled'}>${icon('star')} ${raw[kind]?'重新生成':'生成圖片'}</button></div>`;
+  ${last}${note}
+  <div class="draw-buttons"><button id="generate" class="solid" data-kind="${kind}" ${available?'':'disabled'}>${icon('star')} ${raw[kind]?'重新生成':'生成圖片'}</button>
+  ${kind==='pet'&&!available&&!custom.length?'<button class="outline" data-pick="demo:'+sampleKey()+'">免費試用這套範例</button>':''}</div>
+ </div>`;
 }
 const sequenceLabels=['散步 1','散步 2','散步 3','散步 4','奔跑 1','奔跑 2','奔跑 3','奔跑 4','坐下','眨眼','趴睡','抬爪','歪頭','伸爪','翻滾','暈倒'];
 function viewTiles(kind){
@@ -197,10 +382,50 @@ function viewTiles(kind){
   '<figure><img id="cell" src="'+list[0].src+'" alt="'+caption(0)+'"><figcaption id="cellName">'+caption(0)+'</figcaption></figure>'+
   '<div class="cells">'+list.map((item,i)=>'<button data-cell="'+i+'" data-list="'+kind+'" aria-pressed="'+(i===0)+'"><img alt="" src="'+item.src+'">'+caption(i)+'</button>').join('')+'</div></details>';
 }
+function captureResult(kind){
+ const now={png:raw[kind],kind};
+ if(kind==='pet')Object.assign(now,{frames:custom,artRef,chosenStyle,extra,customAct,move:raw.move});
+ else if(kind==='target')now.frame=targetFrame;
+ else Object.assign(now,{frames:extra,trigger});
+ return now;
+}
+function undoResult(kind){
+ const last=stepHistory[kind];if(!last)return;
+ const current=raw[kind]&&captureResult(kind);
+ if(kind==='pet'){
+  custom=last.frames;artRef=last.artRef;chosenStyle=last.chosenStyle;extra=last.extra;customAct=last.customAct;
+  if(last.move)raw.move=last.move;else delete raw.move;
+  delete stepHistory.move;
+ }else if(kind==='target')targetFrame=last.frame;
+ else{extra=last.frames;trigger=last.trigger;bindings[trigger]=0}
+ raw[kind]=last.png;stepHistory[kind]=current;delete badSheet[kind];finished=false;
+ render('已還原上一版，沒有重新生成。');
+}
+function removeResult(kind){
+ if(raw[kind])stepHistory[kind]=captureResult(kind);
+ if(kind==='pet'){
+  custom=[];extra=[];customAct=false;artRef=null;delete raw.move;delete stepHistory.move;delete badSheet.move;
+ }else if(kind==='target')targetFrame=null;
+ else if(kind==='move')extra=[];
+ delete raw[kind];delete badSheet[kind];finished=false;
+ render('已重設圖片，描述和參考照片都還在。');
+}
 function imageResult(kind){
- const valid=kind==='pet'?custom.length:kind==='target'?targetFrame:extra.length;
- if(!raw[kind])return '';
- return '<div class="result"><img alt="目前動作圖" src="'+raw[kind]+'"><div><strong>'+(valid?'圖片已就緒':'請檢查透明背景和格子')+'</strong><a download="Duoduo-'+kind+'.png" href="'+raw[kind]+'">儲存原圖</a></div><button data-clear="'+kind+'">移除</button></div>'+viewTiles(kind);
+ const demo=kind==='pet'&&mode==='demo';
+ const undo=stepHistory[kind]?'<button class="restore" data-undo="'+kind+'">還原上一版</button>':'';
+ const backup=badSheet[kind]?'<p class="caution">新圖片未通過切圖檢查，已保留原本的作品。<a download="檢查原圖.png" href="'+badSheet[kind]+'">下載這次的原圖</a></p>':'';
+ if(!raw[kind])return backup+undo;
+ const subtitle=demo?'小牧 · '+artNames[chosenStyle]:kind==='pet'?'16 格動作已就緒':kind==='target'?'追逐目標已就緒':'4 格動作已就緒';
+ return backup+'<div class="result"><button type="button" class="expand" data-view="'+kind+'" aria-label="放大查看圖片"><img alt="目前動作圖" src="'+raw[kind]+'"></button>'+
+ '<div><strong>'+subtitle+'</strong><div class="image-tools"><button data-view="'+kind+'">放大查看</button><a download="Duoduo-'+kind+'.png" href="'+raw[kind]+'">儲存原圖</a></div></div>'+
+ (demo?'':'<div class="reset-image"><button data-clear="'+kind+'">重設圖片</button>'+undo+'</div>')+'</div>'+viewTiles(kind);
+}
+function showResult(kind){
+ if(!raw[kind])return;
+ const modal=$('viewer');
+ $('fullImage').src=raw[kind];$('fullSave').href=raw[kind];
+ $('fullSave').download='Duoduo-'+kind+'.png';
+ modal.showModal();
 }
 function illustration(){
  if(raw.pet)return '';
@@ -218,7 +443,7 @@ async function scarf(){
   if(!r.ok)throw Error('圖片暫時載入失敗');
   const blob=await r.blob();
   await openPicture('pet',new File([blob],'scarf-atlas.png',{type:'image/png'}));
-  mode='png';who='綠圍巾多多';named=false;pet=voice=hat=0;nature=1;
+  mode='png';chosenStyle='original';who='綠圍巾多多';named=false;pet=voice=hat=0;nature=1;
   extra=[];customAct=false;finished=false;reference=null;
  }catch{
   delete raw.pet;custom=[];artRef=null;
@@ -231,17 +456,18 @@ async function scarf(){
  }
 }
 function first(){
- return `<h2>今天想帶誰回家？</h2>
-  ${group('選擇來源',[choice('mode:preset','內建寵物',mode==='preset'),choice('mode:ai','AI 創作',mode==='ai'),choice('mode:png','匯入圖片',mode==='png')])}
-  ${mode==='preset'?group('四位小夥伴',names.map((v,i)=>choice('pet:'+i,v,pet===i,file(species[i]+'-34'))),'portraits')+outfitForm():mode==='ai'?aiForm('pet')+imageResult('pet')+illustration():
-  '<p class="tip">請選 4 × 4 透明 PNG 動作圖。第一排散步、第二排奔跑、第三排坐下／眨眼／趴睡／抬爪、第四排歪頭／伸爪／翻滾／暈倒。</p>'+upload('pet','匯入 16 格動作圖')+imageResult('pet')+illustration()}
+ return `<h2>${sourceTitle[mode]}</h2>
+  ${group('選擇來源',Object.entries(sources).map(([id,label])=>choice('mode:'+id,label,mode===id)),'source-options')}
+  ${mode==='preset'?group('四位小夥伴',names.map((v,i)=>choice('pet:'+i,v,pet===i,file(species[i]+'-34'))),'portraits')+outfitForm():mode==='demo'?demoForm():mode==='ai'?aiForm('pet')+imageResult('pet'):
+  '<p class="tip">已經有 4 × 4 的透明 PNG 動作圖？從這裡直接載入，不會上傳。只有一張寵物照片時，請到「AI 創作」加參考照片。</p><details class="guide"><summary>動作圖要怎麼排？</summary><p>每排四格。第一排散步、第二排奔跑、第三排坐下／眨眼／趴睡／抬爪、第四排歪頭／伸爪／翻滾／暈倒。</p></details>'+upload('pet','匯入 16 格動作圖')+imageResult('pet')+illustration()}
   <label class="field" for="name">名字<input id="name" maxlength="5" autocomplete="off" value="${esc(who)}" placeholder="幫牠取名字"></label>
   ${group('性格',traits.map((v,i)=>choice('nature:'+i,v,nature===i)))}
-  ${group('裝扮',hats.map((v,i)=>choice('hat:'+i,v,hat===i,i?file(hatArt[i]):path(8))),'headgear')}`;
+  ${group('裝扮',hats.map((v,i)=>choice('hat:'+i,v,hat===i,i?file(hatArt[i]):path(8))),'headgear')}
+  <p class="micro">裝扮會跟著動作移動，並存入 .duopet。原圖仍保留未裝扮的樣子。</p>`;
 }
 function second(){
  return `<h2>讓牠追什麼？</h2><p class="tip">紅點是實際點擊位置，文字編輯和縮放會保留原本的指標。</p>
- ${group('老鼠與玩具',[1,5,6,7].map((i,k)=>choice('cursor:'+i,targets[i],!customGoal&&cursor===i,file(['mouse-0','laser','yarn','disc'][k]))),'portraits toys')}
+ ${group('老鼠與玩具',[1,5,6,7].map((i,k)=>choice('cursor:'+i,targets[i],!customGoal&&cursor===i,file(['mouse-0','pen','yarn','disc'][k]))),'portraits toys')}
  ${group('簡單指標',[0,2,3].map(i=>choice('cursor:'+i,targets[i],!customGoal&&cursor===i)))}
  <button class="outline" data-pick="goal:1" aria-pressed="${customGoal}">${icon('star')} 製作自己的追逐目標</button>
  ${customGoal?aiForm('target')+upload('target','匯入單張透明 PNG')+imageResult('target'):''}`;
@@ -250,7 +476,7 @@ function third(){
  return `<h2>配上招牌動作</h2>
  ${group('叫聲 · 點一下試聽',voices.map((v,i)=>choice('voice:'+i,v,voice===i)))}
  <div class="field"><h3>手勢反應</h3><div class="pairs">${gestures.map((g,i)=>'<label>'+g+'<select data-binding="'+i+'">'+options(responses,bindings[i])+'</select></label>').join('')}</div></div>
- <p class="tip">點左側預覽下的手勢按鈕，可以試看動作。</p>
+ <p class="tip">點預覽下方按鈕試玩。Windows 版預設關閉滾輪反應，可到「互動」開啟。走跑、餵食與玩具都在基本玩法裡。</p>
  <button class="outline" data-pick="custom:1" aria-pressed="${customAct}">${icon('star')} 自訂一組四格進階動作</button>
  ${customAct?'<label class="field">要替換的手勢<select id="trigger">'+options(gestures,trigger)+'</select></label>'+aiForm('move')+upload('move','匯入 2 × 2 透明 PNG')+imageResult('move'):''}`;
 }
@@ -259,7 +485,7 @@ function last(){
  <div class="ticket"><img alt="" src="${path(8)}"><div><strong>${esc(who)}.duopet</strong><p>${traits[nature]} · ${hats[hat]} · ${customGoal?'自訂目標':targets[cursor]}</p></div></div>
  <h3>怎麼帶到桌面？</h3>
  <ol><li>開啟 <a href="${website}Duoduo.exe" download>最新版 Windows 程式</a>。</li>
- <li>左鍵點工作列右下角的貓圖示。</li><li>選「自訂」，按「匯入寵物」，選剛下載的檔案。</li></ol>
+ <li>左鍵點工作列右下角的貓圖示。</li><li>把 .duopet 拖到清單，或到「自訂」按「匯入寵物」。用滾輪或滑桿找收藏。</li></ol>
  <p class="micro">分享檔只帶上寵物造型與設定，不包含原始照片、文字描述或帳號資訊。</p>`;
 }
 function render(status=''){
@@ -268,11 +494,12 @@ function render(status=''){
  $('form').innerHTML=[first,second,third,last][step]();
  $('previous').hidden=step===0;
  $('next').innerHTML=step===3?icon('save')+(finished?'再次下載寵物檔':'下載寵物檔'):'下一步';
- $('try').innerHTML=gestures.map((label,i)=>'<button data-move="'+i+'">'+label+'</button>').join('');
+ $('try').innerHTML=[...gestures,'餵食','打瞌睡','撒嬌'].map((label,i)=>'<button data-move="'+i+'">'+label+'</button>').join('');
  say(status);update();
 }
 function speak(){
- audio.pause();audio.src=assets+sounds[voice]+'.wav';audio.volume=.55;audio.play().catch(()=>say('無法播放，請檢查瀏覽器音量。',true));animate([12,11,12,8],165);
+ if(illustrative()&&!asAlbum())return withPreview(speak);
+ audio.pause();audio.src=assets+sounds[illustrative()?2:voice]+'.wav';audio.volume=.55;audio.play().catch(()=>say('無法播放，請檢查瀏覽器音量。',true));animate([12,11,12,8],165);
 }
 function sourceImage(src){
  return new Promise((resolve,reject)=>{
@@ -306,17 +533,18 @@ async function tiles(src,grid){
  return frames;
 }
 async function setSheet(kind,data){
- raw[kind]=data;
- if(kind==='pet'){custom=[];extra=[];delete raw.move;artRef=null}
- if(kind==='target')targetFrame=null;
- if(kind==='move')extra=[];
- const f=await tiles(data,kind==='pet'?4:kind==='move'?2:1);
+ let f;
+ try{f=await tiles(data,kind==='pet'?4:kind==='move'?2:1)}
+ catch(e){badSheet[kind]=data;throw e}
+ const old=raw[kind]&&captureResult(kind);
  if(kind==='pet'){
-  custom=f;
-  const pic=await sourceImage(f[8].src);
-  artRef=resize(pic,pic.width,pic.height,0,0,pic.width,pic.height).toDataURL('image/png');
+  const portrait=asSource(f[8].canvas);
+  custom=f;extra=[];customAct=false;delete raw.move;delete stepHistory.move;delete badSheet.move;
+  artRef=portrait;chosenStyle=mode==='ai'?selectedStyle():'custom';
  }else if(kind==='target')targetFrame=f[0];
  else {extra=f;bindings[trigger]=0}
+ if(old)stepHistory[kind]=old;
+ delete badSheet[kind];raw[kind]=data;finished=false;
 }
 async function openPicture(kind,f){
  if(!f)return;
@@ -331,7 +559,7 @@ async function openPicture(kind,f){
    const c=resize(img,img.width,img.height,0,0,Math.round(img.width*scale),Math.round(img.height*scale));
    reference=c.toDataURL('image/jpeg',.90);
   }else{
-   const uri=await new Promise((resolve,reject)=>{let reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('讀取失敗'));reader.readAsDataURL(f)});
+   const uri=await readData(f);
    await setSheet(kind,uri);
   }
  }finally{URL.revokeObjectURL(local)}
@@ -383,7 +611,7 @@ async function prepare(kind){
   if(artRef)photo=artRef;
   else {const img=await sourceImage(path(8));photo=resize(img,img.width,img.height,0,0,img.width,img.height).toDataURL('image/png')}
  }
- return {kind,text:promptText[kind],style,photo,invite:$('invite')?.value||undefined};
+ return {kind,text:promptText[kind],style:kind==='pet'?selectedStyle():rbStyle(),photo,invite:$('invite')?.value||undefined};
 }
 const problems={limit:'今天的生成額度已用完。你可以保存原圖，稍後再匯入。',invite:'邀請碼不正確。',input:'請檢查描述或圖片格式。',inactive:'AI 生圖尚未開放，仍可使用內建角色或匯入圖片。',service:'生圖服務目前無法使用，請稍後再試。',rejected:'服務無法處理這次內容，請調整描述或參考圖。',timeout:'連線逾時，沒有自動重送。請稍後查看額度。',invalid:'生成結果缺少可用的 PNG。',quota:'目前無法確認額度，沒有開始生成。'};
 async function generate(kind){
@@ -409,19 +637,24 @@ async function generate(kind){
 function pick(value){
  const [key,str]=value.split(':'),i=+str;
  switch(key){
-  case 'mode':
-   if(str!==mode&&str==='preset'){
-    if(custom.length&&!confirm('切換成內建寵物會清除目前的自訂動作圖。已保存原圖了嗎？'))return;
-    custom=[];artRef=null;extra=[];delete raw.pet;delete raw.move;who=names[pet];voice=Math.max(0,pet-1);named=false;
-   }
-   if(mode==='preset'&&str!=='preset'&&!named)who='小夥伴';
+  case 'demo':return collie(str,mode==='demo');
+  case 'mode':{
+   if(str===mode)return;
+   if(str==='demo')return collie(sampleKey());
+   if(raw.pet&&mode!=='demo'&&!confirm('切換來源會清除主角和專屬動作。已保存原圖了嗎？'))return;
+   const oldMode=mode;clearActor();
+   if(str==='preset'){
+    who=names[pet];voice=Math.max(0,pet-1);named=false;
+   }else if(!named||oldMode==='demo'){who='小夥伴';named=false}
    mode=str;break;
+  }
+  case 'free':byDescription=!byDescription;break;
   case 'pet':pet=i;voice=Math.max(0,pet-1);if(!named)who=names[pet];extra=[];delete raw.move;break;
   case 'nature':nature=i;break;
   case 'hat':hat=i;break;
   case 'cursor':cursor=i;customGoal=false;break;
   case 'voice':voice=i;break;
-  case 'style':style=str;break;
+  case 'style':style=styleKey(str);byDescription=false;break;
   case 'goal':customGoal=!customGoal;break;
   case 'custom':customAct=!customAct;break;
  }
@@ -448,13 +681,13 @@ root.addEventListener('click',async e=>{
   $('cell').src=list[index].src;$('cell').alt=$('cellName').textContent=b.textContent;return;
  }
  if(b.dataset.clear){
-  const slot=b.dataset.clear;
-  if(slot==='reference')reference=null;
-  if(slot==='pet'){custom=[];extra=[];artRef=null;delete raw.move}
-  if(slot==='target')targetFrame=null;
-  if(slot==='move')extra=[];
-  delete raw[slot];render();return;
+  if(b.dataset.clear==='reference'){reference=null;render();return}
+  return removeResult(b.dataset.clear);
  }
+ if(b.dataset.view)return showResult(b.dataset.view);
+ if(b.dataset.undo)return undoResult(b.dataset.undo);
+ if(b.id==='close-view')return $('viewer').close();
+ if(b.dataset.meal!==undefined)return eat(Number(b.dataset.meal));
  if(b.dataset.move!==undefined)return tryMove(Number(b.dataset.move));
  if(b.id==='scarf')return scarf();
  if(b.id==='sample'){outfitText='戴皇冠的黏人柯基，追毛線球，右鍵翻滾';return dressByWords()}
@@ -494,6 +727,7 @@ root.addEventListener('change',async e=>{
 });
 root.addEventListener('keydown',e=>{
  if(e.target.id==='outfit'&&e.key==='Enter'&&!e.isComposing&&!submitting){e.preventDefault();dressByWords()}
+ if(e.key==='Escape'&&!$('snacks').hidden){stop();$('try').querySelector('[data-move="6"]').focus();return}
  if(e.target.id==='plaza'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tryMove(0)}
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.pause();stop()}});
@@ -531,5 +765,6 @@ async function status(){
  }catch{ /* Free local tools remain available even if the server cannot be reached. */ }
 }
 status();
-if(new URLSearchParams(location.search).get('example')==='scarf')scarf();
+if(query.get('example')==='scarf')scarf();
+if(isDemo())collie(style);
 })();

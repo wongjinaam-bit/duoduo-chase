@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fbf8ef">
-<meta name="description" content="多多、墨墨、柯基和雪球會在 Windows 桌面追著滑鼠跑。試玩、下載，或到寵物工坊設計自己的動作、造型和追逐目標。">
+<meta name="description" content="多多、墨墨、柯基和雪球能跟著滑鼠跑，也能待在桌面陪你。試玩、下載，或到寵物工坊設計角色、配件和追逐目標。">
 <title>多多追鼠 · 會追著滑鼠跑的桌面寵物</title>
 <link rel="icon" href="assets/duo-34.png">
 <link rel="stylesheet" href="style.css">
 <script src="metrics.js" defer></script>
+<script src="actions.js" defer></script>
 <script src="chase.js" defer></script>
 </head>
 <body>
@@ -26,11 +27,12 @@
 <main id="top">
 <section class="wrap hero">
 <div class="intro">
-<div class="eyebrow"><span></span> WINDOWS 桌面寵物 · v6</div>
+<div class="eyebrow"><span></span> WINDOWS 桌面寵物 · v7.1</div>
 <h1>滑鼠一動，<br><em id="heroName">多多</em>就跟上<span class="period">。</span></h1>
-<p>慢慢移，牠陪你散步。快快滑，牠就拔腿追。<br>停下時，牠就坐在你身旁，等著下一次出發。</p>
+<p>慢慢移，牠陪你散步。快快滑，牠就拔腿追。<br>想專心工作？讓牠窩在桌角，安靜地打個盹。</p>
 <div class="hero-actions"><a class="primary" href="Duoduo.exe" download><svg class="icon"><use href="#download"/></svg>下載 Windows 版</a><a class="secondary workshop-link" href="studio.html">自訂寵物 <span>↗</span></a></div>
-<div class="meta">Windows 10 / 11 · x64　免安裝 · 12.8 MB</div>
+<div class="meta">Windows 10 / 11 · x64　免安裝 · 17.8 MB</div>
+<a href="#film" class="watch">▷　看 25 秒動作實測</a>
 </div>
 <div class="demo">
 <div class="bar"><span class="lamps"><b></b><b></b><b></b></span>桌面試玩區<button class="speak" aria-label="試聽寵物叫聲" title="試聽寵物叫聲"><svg class="icon"><use href="#sound"/></svg></button></div>
@@ -55,10 +57,10 @@
 <section id="play"><div class="wrap">
 <div class="sectionHead"><h2>牠還會做什麼<span>？</span></h2><p>點一下試玩，桌面版還能自訂六種手勢。</p></div>
 <div class="moves">
-<button data-action="36"><img loading="lazy" alt="" src="assets/duo-36.png"><strong>眨眼抬爪</strong>按一下左鍵</button>
-<button data-action="37"><img loading="lazy" alt="" src="assets/duo-37.png"><strong>好奇歪頭</strong>按一下右鍵</button>
-<button data-action="45"><img loading="lazy" alt="" src="assets/duo-45.png"><strong>抓住</strong>按住並拖曳</button>
-<button data-action="51"><img loading="lazy" alt="" src="assets/duo-51.png"><strong>翻滾</strong>捲動滾輪</button>
+<button data-action="36"><img loading="lazy" alt="" src="assets/duo-80.png"><strong>伸爪擊掌</strong>按一下左鍵</button>
+<button data-action="37"><img loading="lazy" alt="" src="assets/duo-83.png"><strong>好奇歪頭</strong>按一下右鍵</button>
+<button data-action="45"><img loading="lazy" alt="" src="assets/duo-45.png"><strong>伸爪抓住</strong>按住並拖曳</button>
+<button data-action="51"><img loading="lazy" alt="" src="assets/duo-51.png"><strong>翻滾</strong>畫一個圈</button>
 <button data-action="47"><img loading="lazy" alt="" src="assets/duo-47.png"><strong>左右張望</strong>小幅來回移動</button>
 <button data-action="55"><img loading="lazy" alt="" src="assets/duo-55.png"><strong>暈倒</strong>快速大幅搖晃</button>
 <button data-action="34"><img loading="lazy" alt="" src="assets/duo-34.png"><strong>陪你等</strong>系統指標轉圈</button>
@@ -66,6 +68,15 @@
 <button data-action="48"><img loading="lazy" alt="" src="assets/duo-48.png"><strong>叫一聲</strong>Ctrl + Alt + J</button>
 </div>
 </div></section>
+<section class="wrap film" id="film">
+ <div class="copy">
+  <div class="eyebrow">桌寵模式</div><h2>給牠一個小角落<span class="period">。</span></h2>
+  <p>按 <kbd>Ctrl + Alt + P</kbd>，牠會在桌面右下角坐好。把牠拖到喜歡的地方，牠就在那裡打盹。餓了會輕輕提醒，想玩時也會來邀你。</p>
+  <p>點牠回應邀請，或按同一組按鍵繼續追鼠。位置和每隻寵物的親密度都會留在這台電腦。</p>
+  <a class="watch" href="assets/action-demo.mp4" target="_blank" rel="noopener">另開動作實測 ↗</a>
+ </div>
+ <video controls playsinline preload="none" poster="assets/film-cover.png" src="assets/action-demo.mp4" aria-label="25 秒無聲演示，含擊掌、歪頭、翻身、吃飯、睡覺、撿球與腳印">瀏覽器無法播放時，請用旁邊的連結開啟影片。</video>
+</section>
 <section class="wrap guide" id="list">
  <div class="manual">
  <div class="eyebrow">WINDOWS 版 · 寵物清單</div>
@@ -77,8 +88,10 @@
  <button data-guide="2" aria-pressed="false"><span>陪伴</span><b>找個玩伴、丟玩具，發現手勢彩蛋</b><i>↗</i></button>
  <button data-guide="3" aria-pressed="false"><span>裝扮</span><b>戴上皇冠，換個追逐目標</b><i>↗</i></button>
  <button data-guide="4" aria-pressed="false"><span>自訂</span><b>改手勢、匯入寵物、分享給朋友</b><i>↗</i></button>
+ <button data-guide="5" aria-pressed="false"><span>餵食</span><b>選一份餐點，看牠低頭把食物吃完</b><i>↗</i></button>
+ <button data-guide="6" aria-pressed="false"><span>親密</span><b>看看牠的飽食度和解鎖的互動</b><i>↗</i></button>
  </div>
- <div id="guideText" aria-live="polite">第一條滑桿就是寵物大小，從 64 到 240 px。點開親密度，可以看到抬爪、愛心和跳躍的解鎖進度。</div>
+ <div id="guideText" aria-live="polite">第一條滑桿就是寵物大小，從 64 到 240 px。點開親密度，可以看到愛心、擊掌和撒嬌的解鎖進度。</div>
  </div>
  <div class="print"><img loading="lazy" id="panel" src="assets/settings-0.png" width="920" height="1220" alt="Windows 寵物清單的寵物頁和三條滑桿">
  <a id="full" href="assets/settings-0.png" target="_blank" rel="noopener">看原尺寸畫面 ↗</a></div>
@@ -88,9 +101,9 @@
  <div class="sectionHead"><h2>一起把桌面變成小遊樂場<span>。</span></h2><p>在 Windows 版「陪伴」裡試試</p></div>
  <div class="moments">
  <article class="friends"><div><img loading="lazy" src="assets/ink-34.png" alt=""><img loading="lazy" src="assets/dog-40.png" alt=""></div>
- <h3>兩隻一起玩</h3><p>讓黏人的墨墨跟著你跑，再找一隻柯基陪牠打盹。打開窗邊休息，還會跳上視窗或工作列。</p></article>
- <article class="toys"><div><img loading="lazy" src="assets/laser.png" alt=""><img loading="lazy" src="assets/yarn.png" alt=""><img loading="lazy" src="assets/disc.png" alt=""></div>
- <h3>把玩具丟出去</h3><p>雷射筆繞圈、毛線球彈跳、飛盤飛回來。選好玩具，按 <kbd>Ctrl + Alt + T</kbd> 就能再丟一次。</p></article>
+ <h3>兩隻一起玩</h3><p>選一位玩伴，在「一起追」與「接力追」之間切換。試試讓柯基接棒，把毛線球叼回來。</p></article>
+ <article class="toys"><div><img loading="lazy" src="assets/pen.png" alt=""><img loading="lazy" src="assets/yarn.png" alt=""><img loading="lazy" src="assets/disc.png" alt=""></div>
+ <h3>把玩具丟出去</h3><p>追鼠時選玩具，在空白處按住左鍵直到出現箭頭，移動瞄準，放開投出。也能按 <kbd>Ctrl + Alt + T</kbd> 快速玩一次。</p></article>
  <article class="tricks"><div><img loading="lazy" src="assets/bun-42.png" alt=""><img loading="lazy" src="assets/heart.png" alt=""></div>
  <h3>偷偷比個心</h3><p>連點三下、畫圈，或一口氣畫出愛心。解開手勢彩蛋，陪得越久，就能看到更多親密反應。</p></article>
  </div>
@@ -101,8 +114,9 @@
 <h2>下一隻，換你來創作<span class="period">。</span></h2>
 <p>「戴皇冠的黏人柯基，追毛線球，右鍵翻滾。」用一句話搭配內建素材，或匯入自己畫的透明圖。</p>
 <a class="primary workshop-link" href="studio.html">打開寵物工坊 <span>↗</span></a>
+<a class="scarf-example" href="studio.html?example=collie">試用範例 · 寫實邊牧與三種畫風 ↗</a>
 <a class="scarf-example" href="studio.html?example=scarf">試用範例 · 綠圍巾多多 ↗</a>
-<p class="note">本機搭配與匯入 PNG 免費。AI 生圖由開發者提供額度，開放狀態以工坊為準，訪客無需填寫金鑰。</p>
+<p class="note">內建角色、畫風範例、匯入和試玩都免費。目前尚未開放線上 AI 生圖。</p>
 </div>
 <ol>
 <li><b>01</b><div><strong>挑選主角</strong>取名字，選性格，再配一頂派對帽。</div><img loading="lazy" src="assets/ink-34.png" alt=""></li>
@@ -116,11 +130,13 @@
 <div class="faq">
 <details open><summary>下載後，怎麼打開寵物清單和調大小？</summary><p>在 Windows 上開啟 Duoduo.exe，左鍵點工作列右下角的貓圖示。看不到時，先展開隱藏圖示，或再開一次程式。到「寵物」拉第一條滑桿調整大小，第二條調整追逐目標，第三條往右拉會多走一會兒才跑。<a href="#list">看設定畫面</a></p></details>
 <details><summary>要去哪裡換動作？怎麼讓牠叫一聲？</summary><p>到「自訂」點任一手勢，選擇揮爪、歪頭、翻滾、撒嬌、趴睡或跳起。按 Ctrl + Alt + J 試聽，若快捷鍵被占用，請看「互動」頁顯示的按鍵，或直接按清單下方的叫聲按鈕。關掉「自動叫聲」仍可手動試聽，音量拉到零則完全靜音。</p></details>
-<details><summary>網頁上的設定會自動改動我的桌面嗎？</summary><p>首頁只供試玩。想把搭配帶回去，請到<a href="studio.html">寵物工坊</a>下載 .duopet，再到桌面版「自訂」選「匯入寵物」。匯入前可以先匯出舊作品。親密度和桌面尺寸會留在這台電腦。</p></details>
-<details><summary>可以換回原本的指標，或暫停追鼠嗎？</summary><p>到「裝扮」選「原指標」就能保留寵物並換回原來的滑鼠。按 Ctrl + Alt + P 暫停或繼續。要關閉程式，請右鍵點工作列的貓圖示，選「退出並還原指標」。</p></details>
+<details><summary>網頁上的設定會自動改動我的桌面嗎？</summary><p>首頁只供試玩。想把搭配帶回去，請到<a href="studio.html">寵物工坊</a>下載 .duopet，再到桌面版「自訂」選「匯入寵物」。新寵物會加入清單。在頭像列滾動或拖動下方的橫桿，隨時能換回以前的夥伴。</p></details>
+<details><summary>可以換回原本的指標，或暫停追鼠嗎？</summary><p>到「裝扮」選「原指標」就能保留寵物並換回原來的滑鼠。按 Ctrl + Alt + P 切換「桌寵模式」與「繼續追鼠」。要讓牠暫時消失，右鍵點工作列的貓圖示，選「暫時隱藏」。要關閉程式，請右鍵點工作列的貓圖示，選「退出並還原指標」。</p></details>
+<details><summary>怎麼餵食？牠想玩，該怎麼做？</summary><p>點清單的「餵食」選香烤魚、嫩雞丁或胡蘿蔔，等牠吃完就會增加飽食度。桌寵出現餓肚子的提示時，點牠就能挑食物。出現玩具提示時，點牠就能玩一輪，結束後會回到原位。忙的時候可以不理會，親密度不會因此減少。</p></details>
+<details><summary>為什麼捲動網頁時不翻滾了？</summary><p>滾輪反應預設關閉。想讓牠翻滾，在追鼠時畫一個圈，或在「互動」開啟滾輪回應。選「裝扮 → 腳印」，左鍵會留一枚印記，右鍵會留一對。</p></details>
 <details><summary>照片、文字描述和滑鼠軌跡怎麼處理？</summary><p>內建搭配和 PNG 匯入都在瀏覽器內處理。若使用 AI，確認生成後才會把該步描述與相關圖片送至開發者的服務並交由 OpenAI 處理。服務以短期匿名識別碼管控用量，不在資料庫儲存描述或相片。桌面程式在本機以短暫的移動資料辨識手勢，不上傳或寫入軌跡檔。</p></details>
 <details><summary>支援哪些電腦？如何核對下載檔？</summary><p>適用於 Windows 10 / 11 x64。程式免安裝，尚未數位簽章，Windows 可能提示發行者不明。請確認下載來源與檔案。若舊版還在執行，先選「退出並還原指標」，再開新版，原有偏好會保留。</p>
-<p>Duoduo.exe 的 SHA-256</p><code>BB2E16A81DBB0D3A7A750CD37AF17E766EC897445C13C1B04BAFAF751AD5B363</code></details>
+<p>Duoduo.exe 的 SHA-256</p><code>7EB7512338F254DCECF8AD5EF91323B35851BBE7B00AFF939537D10B78BFDDD5</code></details>
 </div>
 </section>
 </main>
