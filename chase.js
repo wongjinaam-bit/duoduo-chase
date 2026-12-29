@@ -6,10 +6,10 @@ const touch=matchMedia('(pointer:coarse)').matches,files={duo:'meow',ink:'meow',
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 let who='duo',name='多多',x,y,w,h,scale,dir=1,phase=0,lastStep=0,held=false,travel=0,pose=34;
 let timer,blink,nap,actTimer,action=0,queued=false,speed=0,sprint=0;
-const turns=[{reach:13,min:2,id:37},{reach:64,min:4,id:55}];
+const turns=[{reach:13,min:2,id:47},{reach:64,min:4,id:55}];
 const cache=new Map();
 function frame(id){return 'assets/'+who+'-'+id+'.png'}
-function load(url){if(!cache.has(url)){const img=new Image();img.src=url;cache.set(url,img)}return cache.get(url)}
+function load(url){if(!cache.has(url)){if(cache.size>38)cache.delete(cache.keys().next().value);const img=new Image();img.src=url;cache.set(url,img)}return cache.get(url)}
 function preload(){
   for(let i=0;i<16;i++)load(frame(i));
   for(let i=0;i<6;i++)load('assets/mouse-'+i+'.png');
@@ -20,8 +20,9 @@ function paint(){
   const id=action||pose,src=frame(id),img=load(src);
   if(!img.naturalWidth){img.onload=defer;return}
   if(actor.getAttribute('src')!==src)actor.src=src;
-  const width=img.naturalWidth*scale,height=img.naturalHeight*scale;
-  const mw=clamp(w*.145,42,86);
+  const [fw,fh]=window.DuoFrames?.[who+'-'+id]||[110,152];
+  const drawScale=Math.min(scale,(w-26)/fw,(h-9)/fh),width=fw*drawScale,height=fh*drawScale;
+  const mw=clamp(w*.15,43,86)*(.84+.16*(Number(size.value)-64)/176);
   const moving=pose<16,step=moving&& !reduce.matches?Math.floor(phase*1.45)%6:0;
   const msrc='assets/mouse-'+step+'.png';
   if(mouse.getAttribute('src')!==msrc)mouse.src=msrc;
@@ -44,7 +45,7 @@ function idle(){
 function reset(){
   w=stage.clientWidth;h=stage.clientHeight;
   const v=(Number(size.value)-64)/176;
-  scale=Math.min((h-53)/157,(w-57)/230)*(.34+.66*(1-Math.pow(1-v,2.25)));
+  scale=Math.min((h-48)/157,(w-39)/205)*(.33+.67*Math.pow(v,.7));
   x=w*.5+(scale*110+clamp(w*.145,42,86))*.5;
   turns.forEach(r=>{r.t=0;r.n=0;r.dir=0});
   y=h*.51;dir=1;held=false;travel=0;stage.classList.remove('active');idle();hint();
@@ -87,7 +88,7 @@ function follow(nx,ny){
   lastStep=now;pose=reduce.matches?0:(run?[8,15,9,10,11,12,13,14]:[0,1,2,3,4,7,5,6])[Math.floor(phase)%8];
   clearTimeout(timer);clearTimeout(blink);clearTimeout(nap);timer=setTimeout(idle,150);defer();
 }
-function pointer(e){const r=stage.getBoundingClientRect();follow(clamp(e.clientX-r.left,0,w),clamp(e.clientY-r.top,0,h))}
+function pointer(e){if(!stage.classList.contains("active"))preload();const r=stage.getBoundingClientRect();follow(clamp(e.clientX-r.left,0,w),clamp(e.clientY-r.top,0,h))}
 stage.onpointermove=pointer;
 stage.onpointerdown=e=>{if(e.button!==0)return;stage.setPointerCapture(e.pointerId);pointer(e);held=true;travel=0;react(36,250)};
 stage.oncontextmenu=e=>{e.preventDefault();react(37,780)};
@@ -108,7 +109,7 @@ pets.forEach(p=>p.onclick=()=>{
   audio.pause();speaker.classList.remove('playing');clearTimeout(actTimer);action=0;
   pets.forEach(b=>b.setAttribute('aria-pressed',String(p===b)));
   moves.forEach(b=>b.querySelector('img').src=frame(b.dataset.action));
-  preload();reset();
+  syncWorkshop();reset();
 });
 moves.forEach(b=>b.onclick=()=>{
   const id=Number(b.dataset.action),img=b.querySelector('img');
@@ -121,4 +122,34 @@ moves.forEach(b=>b.onclick=()=>{
   if(id===46){b.classList.add('meter');setTimeout(()=>b.classList.remove('meter'),1000)}
 });
 setSize();new ResizeObserver(reset).observe(stage);
-if('requestIdleCallback' in window)requestIdleCallback(preload);else setTimeout(preload,400);
+
+const guideDescriptions=[
+ '第一條滑桿就是寵物大小，從 64 到 240 px。點開親密度，可以看到抬爪、愛心和跳躍的解鎖進度。',
+ '單擊、拖曳、翻滾、搖晃和載入中的反應都能單獨開關。只想偶爾聽叫聲，可以關掉自動叫聲，按 Ctrl + Alt + J 試聽。',
+ '選擇活潑、黏人、慵懶或高冷，邀請另一隻一起玩。還能選玩具、開啟窗邊休息，或找出三個手勢彩蛋。',
+ '聖誕帽、派對帽、皇冠和蝴蝶結都能隨時換。這一頁也能切回原指標、調入睡時間，或在支援的擷取工具裡隱藏寵物。',
+ '為左鍵、右鍵、輕晃、大力晃、載入中和滾輪各挑一個動作。還可以開啟工坊，匯入 .duopet 或匯出分享。'
+];
+const chapters=[...document.querySelectorAll('[data-guide]')];
+function showGuide(index){
+ const src='assets/settings-'+index+'.png';
+ chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)));
+ $('panel').src=src;$('panel').alt='Windows 寵物清單 · '+chapters[index].querySelector('span').textContent;$('full').href=src;
+ $('guideText').textContent=guideDescriptions[index];
+}
+chapters.forEach((btn,i)=>{
+ btn.onclick=()=>showGuide(i);
+ btn.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+  e.preventDefault();const next=(i+(e.key==='ArrowDown'?1:chapters.length-1))%chapters.length;
+  chapters[next].focus();showGuide(next);
+ };
+});
+function syncWorkshop(){
+ const key=['duo','ink','bun','dog'].indexOf(who);
+ document.querySelectorAll('.workshop-link').forEach(a=>a.href='studio.html?pet='+key);
+}
+syncWorkshop();
+stage.addEventListener('pointerenter',preload,{once:true});
+stage.addEventListener('focus',preload,{once:true});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){audio.pause();speaker.classList.remove('playing')}});
