@@ -24,7 +24,7 @@ const poses=[0,1,2,3,8,9,10,11,34,36,40,42,37,45,51,55];
 const steps=['選主角','追什麼','動作和聲音','帶回桌面'];
 let pet=0,step=0,who=names[0],nature=0,hat=0,cursor=1,voice=0,bindings=[0,0,0,0,0,0],motion=0,style='original';
 let mode='preset',customGoal=false,customAct=false,trigger=0,playing=false,available=false,invite=false,submitting=false;
-let custom=[],targetFrame=null,extra=[],avatar=null,reference=null,artRef=null,requestTimer,animation,promptText={pet:'',target:'',move:''};
+let custom=[],targetFrame=null,extra=[],reference=null,artRef=null,animation,promptText={pet:'',target:'',move:''};
 let named=false,raw={},notice='',audio=new Audio(),finished=false;
 {
  const picked=Number(new URLSearchParams(location.search).get('pet'));
@@ -63,7 +63,7 @@ function outfitForm(){
 }
 function dressByWords(){
  const t=outfitText.trim().toLowerCase();
- if(!t)return say('先輸入幾個特徵，或點「試試範例」。',true);
+ if(!t){$('outfit-note').textContent='先輸入幾個特徵，或點「試試範例」。';return}
  let matched=[];
  const set=(pats,each)=>{const i=pats.findIndex(p=>p&&p.test(t));if(i!==-1)each(i)};
  set([/多多|橘貓|橘猫|虎斑/,/墨墨|黑白|黑貓|黑猫|奶牛貓|奶牛猫/,/雪球|兔|bunny|rabbit/,/柯基|狗|corgi|dog/],i=>{
@@ -90,7 +90,7 @@ function choice(id,label,selected,img='',cls=''){
 }
 function group(title,items,cls=''){return '<div class="field"><h3>'+title+'</h3><div class="choices '+cls+'">'+items.join('')+'</div></div>'}
 function drawFrame(i=8,src){
- const image=$('pet');image.src=src||path(i);image.alt=who;
+ const image=$('pet'),next=src||path(i);if(image.getAttribute('src')!==next)image.src=next;image.alt=who;
  $('stand').className='stand '+(i<8?'side':'')+([10,14,15].includes(i)?' low':'');
  const decoration=$('hat');decoration.hidden=hat===0||i===14||i===15;
  if(hat){decoration.src=file(hatArt[hat]);decoration.className=hat===4?'collar':''}
@@ -109,16 +109,55 @@ function update(){
  document.querySelectorAll('#steps button').forEach((el,i)=>{el.className=i===step?'current':i<step?'complete':'';el.disabled=i>step||submitting});
  if(!playing)drawFrame();
 }
+let playbackToken=0,walking=false;
+const loadedFrames=new Map();
 function stop(){
- clearInterval(animation);clearTimeout(requestTimer);playing=false;$('play').textContent='試播走路';$('plaza').classList.remove('waiting','cute','fall');$('stand').getAnimations().forEach(a=>a.cancel());update();
+ playbackToken++;clearTimeout(animation);playing=walking=false;
+ $('play').textContent='試播走路';$('plaza').classList.remove('waiting','cute','fall','buffering');
+ $('stand').getAnimations().forEach(a=>a.cancel());update();
 }
-function animate(frames,rate=125,forever=false){
+function warm(src){
+ if(src.startsWith('data:'))return sourceImage(src);
+ if(loadedFrames.has(src))return loadedFrames.get(src);
+ if(loadedFrames.size>=36)loadedFrames.delete(loadedFrames.keys().next().value);
+ const ready=sourceImage(src).then(async img=>{if(img.decode)await img.decode();return img}).catch(err=>{loadedFrames.delete(src);throw err});
+ loadedFrames.set(src,ready);return ready;
+}
+// A new preview cancels any old timer and invalidates its pending image loads.
+async function animate(frames,rate=125,forever=false,jump=false){
  stop();playing=true;
+ const token=playbackToken;
+ const list=frames.map(i=>typeof i==='number'?{id:i,src:path(i)}:{id:i.id??8,src:i.src});
+ const chaseMouse=forever&&!customGoal&&cursor===1;
+ const mice=chaseMouse?Array.from({length:6},(_,i)=>file('mouse-'+i)):[];
+ walking=forever;
+ if(forever){$('play').textContent='停止試播';$('caption').textContent='慢走 · 奔跑'}
+ const mark=setTimeout(()=>{if(token===playbackToken)$('plaza').classList.add('buffering')},180);
+ try{
+  await Promise.all([...new Set([...list.map(i=>i.src),...mice])].map(warm));
+ }catch{
+  if(token===playbackToken){stop();$('caption').textContent='這組圖片尚未載好，請再試一次。'}
+  return;
+ }finally{clearTimeout(mark)}
+ if(token!==playbackToken)return;
+ $('plaza').classList.remove('buffering');
  let index=0;
- const f=()=>{let i=frames[index++%frames.length];if(typeof i==='number')drawFrame(i);else drawFrame(8,i.src)};
- f();animation=setInterval(f,rate);
- if(!forever)requestTimer=setTimeout(stop,frames.length*rate);
- else {$('play').textContent='停止試播';$('caption').textContent='慢走 · 奔跑'}
+ function frame(){
+  if(token!==playbackToken)return;
+  const obj=list[index%list.length];drawFrame(obj.id,obj.src);
+  if(chaseMouse)$('prey').src=mice[index%6];
+  index++;
+  const delay=forever?(obj.id<4?112:74):rate;
+  animation=setTimeout(!forever&&index>=list.length?stop:frame,delay);
+ }
+ frame();
+ if(jump&&!matchMedia('(prefers-reduced-motion:reduce)').matches)$('stand').animate([{translate:'0 0'},{translate:'0 -24px'},{translate:'0 0'}],{duration:530});
+}
+function testWalk(){
+ if(walking)return stop();
+ if(custom.length)return animate([0,1,2,3,0,1,2,3,4,5,6,7,4,5,6,7],120,true);
+ const order=[0,1,2,3,4,7,5,6,8,15,9,10,11,12,13,14];
+ return animate(order.map(i=>({id:i<8?i%4:4+i%4,src:file(species[pet]+'-'+i)})),120,true);
 }
 function tryMove(slot){
  if(customAct&&extra.length&&slot===trigger){animate(extra,220);$('caption').textContent=gestures[slot]+' · 自訂動作';return}
@@ -128,12 +167,11 @@ function tryMove(slot){
  const full=[[34,36,36,34],[34,37,37,37,34],[34,47,37,47,34],[34,53,54,55,56,55,55,34],[34,34,34,34,34,34,34],[49,50,51,52,34]];
  const special=[[],[8,9,11,11,8],[8,12,12,12,8],standard[5],[8,9,12,9,8],[9,10,10,10,8],[8,13,13,8]];
  const actions=kind?(kind===3&&!custom.length?full[5].map(rawFrame):special[kind]):custom.length?standard[slot]:full[slot].map(rawFrame);
- animate(actions,kind===3||!kind&&slot===5?115:150);
+ animate(actions,kind===3||!kind&&slot===5?115:150,false,kind===6);
  $('caption').textContent=gestures[slot]+' · '+caption;
  if(!kind&&slot===4)$('plaza').classList.add('waiting');
  if(kind===4)$('plaza').classList.add('cute');
  if(kind===3||!kind&&[3,5].includes(slot))$('plaza').classList.add('fall');
- if(kind===6)$('stand').animate([{translate:'0 0'},{translate:'0 -24px'},{translate:'0 0'}],{duration:530});
 }
 function say(text,fail=false){$('notice').className=fail?'error':'';$('notice').textContent=text;}
 function options(labels,value){return labels.map((x,i)=>'<option value="'+i+'" '+(i===value?'selected':'')+'>'+esc(x)+'</option>').join('')}
@@ -150,10 +188,19 @@ function aiForm(kind){
   ${invite?'<label>邀請碼<input type="password" id="invite" autocomplete="off" maxlength="128"></label>':''}
   ${note}<button id="generate" class="solid" data-kind="${kind}" ${available?'':'disabled'}>${icon('star')} ${raw[kind]?'重新生成':'生成圖片'}</button></div>`;
 }
+const sequenceLabels=['散步 1','散步 2','散步 3','散步 4','奔跑 1','奔跑 2','奔跑 3','奔跑 4','坐下','眨眼','趴睡','抬爪','歪頭','伸爪','翻滾','暈倒'];
+function viewTiles(kind){
+ const list=kind==='pet'?custom:kind==='move'?extra:[];
+ if(!list.length)return '';
+ const caption=i=>kind==='pet'?sequenceLabels[i]:'動作 '+(i+1);
+ return '<details class="atlas"><summary>逐格檢查 · '+list.length+' 格</summary><p class="micro">點一格放大，確認四肢完整、角色一致。此處只顯示原始動作，不加裝扮。</p>'+
+  '<figure><img id="cell" src="'+list[0].src+'" alt="'+caption(0)+'"><figcaption id="cellName">'+caption(0)+'</figcaption></figure>'+
+  '<div class="cells">'+list.map((item,i)=>'<button data-cell="'+i+'" data-list="'+kind+'" aria-pressed="'+(i===0)+'"><img alt="" src="'+item.src+'">'+caption(i)+'</button>').join('')+'</div></details>';
+}
 function imageResult(kind){
  const valid=kind==='pet'?custom.length:kind==='target'?targetFrame:extra.length;
  if(!raw[kind])return '';
- return '<div class="result"><img alt="目前動作圖" src="'+raw[kind]+'"><div><strong>'+(valid?'圖片已就緒':'請檢查透明背景和格子')+'</strong><a download="Duoduo-'+kind+'.png" href="'+raw[kind]+'">儲存原圖</a></div><button data-clear="'+kind+'">移除</button></div>';
+ return '<div class="result"><img alt="目前動作圖" src="'+raw[kind]+'"><div><strong>'+(valid?'圖片已就緒':'請檢查透明背景和格子')+'</strong><a download="Duoduo-'+kind+'.png" href="'+raw[kind]+'">儲存原圖</a></div><button data-clear="'+kind+'">移除</button></div>'+viewTiles(kind);
 }
 function first(){
  return `<h2>今天想帶誰回家？</h2>
@@ -366,6 +413,12 @@ root.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b||submitting)return;
  if(b.dataset.step!==undefined){step=Number(b.dataset.step);render();return}
  if(b.dataset.pick)return pick(b.dataset.pick);
+ if(b.dataset.cell!==undefined){
+  const list=b.dataset.list==='pet'?custom:extra, index=Number(b.dataset.cell);
+  if(!list[index])return;
+  document.querySelectorAll('[data-cell]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
+  $('cell').src=list[index].src;$('cell').alt=$('cellName').textContent=b.textContent;return;
+ }
  if(b.dataset.clear){
   const slot=b.dataset.clear;
   if(slot==='reference')reference=null;
@@ -378,7 +431,7 @@ root.addEventListener('click',async e=>{
  if(b.id==='sample'){outfitText='戴皇冠的黏人柯基，追毛線球，右鍵翻滾';return dressByWords()}
  if(b.id==='apply')return dressByWords();
  if(b.id==='sound')return speak();
- if(b.id==='play')return playing?stop():animate([0,1,2,3,0,1,2,3,4,5,6,7],120,true);
+ if(b.id==='play')return testWalk();
  if(b.id==='again'&&confirm('清除這次的編輯內容，從頭開始？'))return location.reload();
  if(b.id==='generate'){try{await generate(b.dataset.kind)}catch(err){say(err.message,true)}return}
  if(b.id==='previous')step=Math.max(0,step-1);
