@@ -78,4 +78,5 @@ kbd{font:inherit;font-weight:700;white-space:nowrap}details a{font-weight:700;te
 }
 @media(max-width:370px){.brand{font-size:16px}.brand svg{width:25px;height:25px}.hero-actions a{font-size:14px;padding:11px 10px}.hero-actions .primary .icon{display:none}.intro p br{display:none}.slider output{width:59px}}
 @media(prefers-reduced-motion:reduce){.moves .waiting:after{animation:none}}
+#studio .scarf-example{font-weight:700;text-decoration:underline;text-underline-offset:5px;color:var(--pine)}#studio .scarf-example:hover{color:var(--coral)}
 

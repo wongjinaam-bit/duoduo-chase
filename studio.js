@@ -202,11 +202,39 @@ function imageResult(kind){
  if(!raw[kind])return '';
  return '<div class="result"><img alt="目前動作圖" src="'+raw[kind]+'"><div><strong>'+(valid?'圖片已就緒':'請檢查透明背景和格子')+'</strong><a download="Duoduo-'+kind+'.png" href="'+raw[kind]+'">儲存原圖</a></div><button data-clear="'+kind+'">移除</button></div>'+viewTiles(kind);
 }
+function illustration(){
+ if(raw.pet)return '';
+ return '<button class="sample-pack" id="scarf"><span class="sample-image" aria-hidden="true"></span><span>試用綠圍巾多多<small>現成的 16 格範例，免費試播與下載</small></span><span>↗</span></button>';
+}
+async function scarf(){
+ if(submitting||step||raw.pet)return;
+ submitting=true;stop();root.setAttribute('aria-busy','true');
+ const controls=[...root.querySelectorAll('button,input,select,textarea')].filter(el=>!el.disabled);
+ controls.forEach(el=>el.disabled=true);
+ $('caption').textContent='正在載入綠圍巾多多…';
+ let error='';
+ try{
+  const r=await fetch(file('scarf-atlas'),{signal:AbortSignal.timeout(23000)});
+  if(!r.ok)throw Error('圖片暫時載入失敗');
+  const blob=await r.blob();
+  await openPicture('pet',new File([blob],'scarf-atlas.png',{type:'image/png'}));
+  mode='png';who='綠圍巾多多';named=false;pet=voice=hat=0;nature=1;
+  extra=[];customAct=false;finished=false;reference=null;
+ }catch{
+  delete raw.pet;custom=[];artRef=null;
+  error='範例下載失敗，請檢查連線或自行匯入 PNG。';
+ }finally{
+  controls.forEach(el=>el.disabled=false);submitting=false;root.removeAttribute('aria-busy');
+  render();
+  if(error){say(error,true);$('caption').textContent='範例下載失敗，請再試一次';}
+  else $('caption').textContent='已載入範例 · 點「試播走路」看看';
+ }
+}
 function first(){
  return `<h2>今天想帶誰回家？</h2>
   ${group('選擇來源',[choice('mode:preset','內建寵物',mode==='preset'),choice('mode:ai','AI 創作',mode==='ai'),choice('mode:png','匯入圖片',mode==='png')])}
-  ${mode==='preset'?group('四位小夥伴',names.map((v,i)=>choice('pet:'+i,v,pet===i,file(species[i]+'-34'))),'portraits')+outfitForm():mode==='ai'?aiForm('pet')+imageResult('pet'):
-  '<p class="tip">請選 4 × 4 透明 PNG 動作圖。第一排散步、第二排奔跑、第三排坐下／眨眼／趴睡／抬爪、第四排歪頭／伸爪／翻滾／暈倒。</p>'+upload('pet','匯入 16 格動作圖')+imageResult('pet')}
+  ${mode==='preset'?group('四位小夥伴',names.map((v,i)=>choice('pet:'+i,v,pet===i,file(species[i]+'-34'))),'portraits')+outfitForm():mode==='ai'?aiForm('pet')+imageResult('pet')+illustration():
+  '<p class="tip">請選 4 × 4 透明 PNG 動作圖。第一排散步、第二排奔跑、第三排坐下／眨眼／趴睡／抬爪、第四排歪頭／伸爪／翻滾／暈倒。</p>'+upload('pet','匯入 16 格動作圖')+imageResult('pet')+illustration()}
   <label class="field" for="name">名字<input id="name" maxlength="5" autocomplete="off" value="${esc(who)}" placeholder="幫牠取名字"></label>
   ${group('性格',traits.map((v,i)=>choice('nature:'+i,v,nature===i)))}
   ${group('裝扮',hats.map((v,i)=>choice('hat:'+i,v,hat===i,i?file(hatArt[i]):path(8))),'headgear')}`;
@@ -428,11 +456,12 @@ root.addEventListener('click',async e=>{
   delete raw[slot];render();return;
  }
  if(b.dataset.move!==undefined)return tryMove(Number(b.dataset.move));
+ if(b.id==='scarf')return scarf();
  if(b.id==='sample'){outfitText='戴皇冠的黏人柯基，追毛線球，右鍵翻滾';return dressByWords()}
  if(b.id==='apply')return dressByWords();
  if(b.id==='sound')return speak();
  if(b.id==='play')return testWalk();
- if(b.id==='again'&&confirm('清除這次的編輯內容，從頭開始？'))return location.reload();
+ if(b.id==='again'&&confirm('清除這次的編輯內容，從頭開始？'))return location.replace(location.pathname);
  if(b.id==='generate'){try{await generate(b.dataset.kind)}catch(err){say(err.message,true)}return}
  if(b.id==='previous')step=Math.max(0,step-1);
  else if(b.id==='next'){
@@ -502,4 +531,5 @@ async function status(){
  }catch{ /* Free local tools remain available even if the server cannot be reached. */ }
 }
 status();
+if(new URLSearchParams(location.search).get('example')==='scarf')scarf();
 })();
