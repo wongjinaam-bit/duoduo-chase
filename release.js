@@ -14,6 +14,9 @@ document.getElementById('copy-site').onclick=async()=>{
 const current=new URLSearchParams(location.search).get('from');
 const latest='7.4.5';
 if(current&&/^\d{1,3}(?:\.\d{1,3}){1,3}$/.test(current)){
+ const actions=document.getElementById('get-app');
+ const installer=actions?.querySelector('a.web-setup[download]');
+ if(installer)actions.prepend(installer);
  const a=current.split('.').map(Number),b=latest.split('.').map(Number);
  const i=[0,1,2,3].find(k=>(a[k]||0)!==(b[k]||0));
  const out=document.getElementById('update-status');
