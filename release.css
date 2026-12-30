@@ -18,7 +18,6 @@
 #roam-layer img,.little-print{position:absolute;pointer-events:none;user-select:none;filter:drop-shadow(0 4px 1px #66391325)}
 #roam-layer img{left:0;top:0;max-width:none;transform-origin:center}
 #roam-layer #actor{transition:opacity .16s}
-#roam-layer.fade #actor{opacity:.24}
 #roam-layer[hidden],#return-home[hidden]{display:none}
 .little-print{position:fixed;z-index:95;width:25px;height:25px;opacity:0;animation:landing .77s ease both}
 @keyframes landing{0%{opacity:0;transform:translate(-50%,-50%) rotate(-17deg) scale(.35)}23%{opacity:1;transform:translate(-50%,-50%) rotate(-17deg) scale(1.07)}62%{opacity:.85}100%{opacity:0;transform:translate(-50%,-50%) rotate(-17deg)}}
@@ -30,7 +29,14 @@
 #roam-switch[aria-checked=true] i{background:var(--pine)}
 #roam-switch[aria-checked=true] i:after{margin-left:auto}
 #return-home{position:absolute;display:flex;inset:0;align-items:center;justify-content:center;flex-direction:column;gap:13px;color:#644415;font-weight:700}
-#return-home img{position:static;width:59px;transform:rotate(-11deg);filter:none}
+#return-home strong{font-size:clamp(.96rem,1.6vw,1.23rem);letter-spacing:.04em}
+.roam-guide{display:flex;gap:clamp(10px,3.2vw,40px);margin:2px 0}
+.roam-guide div{display:grid;justify-items:center;align-content:end;gap:6px;font-size:clamp(.72rem,1.2vw,.88rem)}
+#return-home .roam-guide img{position:static;object-fit:contain;width:clamp(58px,7.4vw,94px);height:clamp(64px,7.9vw,100px);filter:drop-shadow(0 4px 1px #7e50121c)}
+#return-home .roam-guide div:nth-child(2) img{transform:rotate(-13deg)}
+#return-home kbd{margin-left:.35em;color:#e2f5e3;border:1px solid #ffffff80;border-radius:4px;padding:.05em .35em;font-size:.76em}
+.sign-info a{text-underline-offset:3px}
+@media (max-width:405px){.roam-guide{gap:8px}#return-home strong{font-size:.91rem}.roam-guide div{font-size:.68rem}}
 #return-home button{color:white;background:var(--pine);border-radius:50px;font-weight:700;font-size:.93rem;padding:9px 24px}
 #stage.exploring{cursor:default}
 #stage.exploring #hint{display:none}
@@ -53,8 +59,7 @@
 #desk-choices button{min-height:35px}
 @media(max-width:1100px){nav{gap:21px}#desk-choices{padding:10px;gap:6px}#desk-choices div{margin:auto}#desk-choices button{padding:5px 8px}#desk-choices label{display:none}}
 @media(max-width:500px){#desk{height:305px}#desk-choices{justify-content:center}#desk-choices select{font-size:13px;padding:4px}#desk-choices div{margin:0}#desk-choices button{font-size:12px;padding:4px 6px}#desk-choices div{gap:3px}}
-#roam-layer.fade #mouse{opacity:.18}
-#roam-layer.fade #actor{opacity:.19}
+#roam-layer.fade #mouse{opacity:.74}
 #roam-layer #mouse{transition:opacity .16s}
 .guide .chapters{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .guide .chapters button{padding:12px 6px;justify-content:center;border-color:#cddacf;background:#fffcf5;border-radius:14px;display:flex;text-align:center;align-items:center}

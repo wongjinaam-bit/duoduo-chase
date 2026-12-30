@@ -28,7 +28,7 @@ window.createDeskPreview=function({current,voice}){
  function model(){
    if(!loader)loader=Promise.resolve().then(async()=>{
      if(!window.WebAssembly||reduce.matches)return null;
-     const response=await fetch('skin.wasm?v=7.4.3');
+     const response=await fetch('skin.wasm?v=7.4.4');
      if(!response.ok)throw Error('offline');
      const {instance}=await WebAssembly.instantiate(await response.arrayBuffer());
      return instance.exports;

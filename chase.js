@@ -33,14 +33,15 @@ let blinkTimer,actionTimer,returnTimer,quietTimer,idleTick,idleToken=0;
 let turns=[],turnTimer,visible=true;
 const playground=$('roam-layer'),flyout=$('roam-options'),roamBtn=$('roam-switch'),returnHome=$('return-home');
 const fine=matchMedia('(pointer:fine) and (hover:hover)');
-let roaming=false,fullPage=!reduce.matches&&fine.matches,petX=0,petY=0,flightTime=0;
+let mouseSeen=false,protectedControl=null;
+let roaming=false,fullPage=!reduce.matches,petX=0,petY=0,flightTime=0;
 let restPoint=null;
 function worldSize(){
   w=document.documentElement.clientWidth;h=innerHeight;
   scale=Math.min(Number(size.value)/240,(h-18)/190,(w-20)/280);
 }
 function freeRoam(e){
-  if(roaming||stage.hidden||!fullPage||!fine.matches||reduce.matches||e.pointerType!=='mouse')return;
+  if(roaming||stage.hidden||!fullPage||e.pointerType!=='mouse')return;
   const r=actor.getBoundingClientRect();
   petX=clamp(r.left+r.width*.5,0,innerWidth);
   petY=clamp(r.bottom,0,innerHeight);
@@ -54,13 +55,13 @@ function freeRoam(e){
 }
 function dockRoam(){
   if(!roaming)return;
-  roaming=false;held=false;press=null;active=false;restPoint=null;
+  roaming=false;protectedControl=null;playground.classList.remove('fade');held=false;press=null;active=false;restPoint=null;
   playground.hidden=true;returnHome.hidden=true;
   stage.classList.remove('exploring');stage.insertBefore(actor,returnHome);stage.insertBefore(mouse,returnHome);
   cancel();reset();
 }
 function roamOptions(){
-  flyout.hidden=stage.hidden||!fine.matches||reduce.matches;
+  flyout.hidden=stage.hidden||(!fine.matches&&!mouseSeen);
   roamBtn.setAttribute('aria-checked',String(fullPage));
   if(!fullPage||flyout.hidden)dockRoam();
 }
@@ -68,7 +69,7 @@ function recall(){fullPage=false;roamOptions()}
 roamBtn.onclick=()=>{fullPage=!fullPage;roamOptions()};
 $('recall').onclick=recall;
 fine.addEventListener('change',roamOptions);
-reduce.addEventListener('change',roamOptions);
+reduce.addEventListener('change',()=>{if(reduce.matches)fullPage=false;roamOptions()});
 function stampHere(cx,cy,right){
   if(reduce.matches)return;
   const image='assets/print-'+who+'.png';
@@ -113,13 +114,22 @@ function paint(){
     const now=performance.now(),dt=clamp((now-flightTime)/1000,.004,.047);
     flightTime=now;
     const oldX=petX,oldY=petY;
+    // Keep the pointer hotspot usable and put the pet beside controls.
+    // The layer never intercepts a button press, text selection or wheel event.
+    if(!locked&&protectedControl&&protectedControl.isConnected){
+      const r=protectedControl.getBoundingClientRect();
+      if(r.height<150&&mid+width/2>r.left-6&&mid-width/2<r.right+6&&bottom>r.top-8&&bottom-height<r.bottom+8){
+        if(r.top>=height+12)bottom=r.top-9;
+        else if(r.bottom+height+12<h)bottom=r.bottom+height+9;
+      }
+    }
     if(locked&&restPoint){mid=restPoint.x;bottom=restPoint.y}
     const lag=1-Math.exp(-dt/(locked?.045:.068));
     petX+=lag*(mid-petX);petY+=lag*(bottom-petY);
     const movingTo=Math.hypot(petX-mid,petY-bottom)>.72;
     if(movingTo)defer();
     if(!locked&&Math.abs(petX-tip)>3)face=tip>=petX?1:-1;
-    if(!locked&&movingTo&&now-lastStep>60&&now-lastStep<210){
+    if(moving&&!locked&&movingTo&&now-lastStep>60&&now-lastStep<165&&!reduce.matches){
       phase+=Math.hypot(oldX-petX,oldY-petY)/Math.max(9,scale*39);
       pose=(speed>975?[8,15,9,10,11,12,13,14]:[0,1,2,3,4,7,5,6])[Math.floor(phase)%8];
     }
@@ -260,7 +270,7 @@ function mwEdge(){return Math.min(.38*w,scale*124+46)}
 function follow(nx,ny,gesture=true){
   const now=performance.now(),dx=nx-x,dy=ny-y,d=Math.hypot(dx,dy);
   stage.classList.add('active');active=true;clearTimeout(returnTimer);
-  if(gesture&&d<1.8)return;
+  if(gesture&&d<1.8){if(roaming)defer();return}
   if(Math.abs(dx)>2&&!playing)dir=dx>0?1:-1;
   x=nx;y=ny;
   if(!roaming){if(x<mwEdge())dir=-1;else if(x>w-mwEdge())dir=1;}
@@ -293,24 +303,30 @@ function usablePointer(e){
   return !stage.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&e.isPrimary&&e.pointerType==='mouse';
 }
 document.addEventListener('pointermove',e=>{
-  if(!usablePointer(e)||!fullPage||e.target.closest('select, input, [contenteditable]'))return;
+  if(!usablePointer(e))return;
+  // A real mouse may be attached after a tablet reports a coarse pointer.
+  if(!mouseSeen){mouseSeen=true;roamOptions()}
+  if(!fullPage)return;
   if(!roaming)freeRoam(e);
   if(roaming){
-    playground.classList.toggle('fade',!!e.target.closest('a,button,summary,input,select,video,label,[contenteditable],dialog,.print,#plans table'));
+    protectedControl=e.target.closest('a,button,summary,input,select,video,label,[contenteditable]');
+    playground.classList.toggle('fade',!!protectedControl);
     pointer(e);
   }
 },{passive:true});
 document.addEventListener('pointerdown',e=>{
-  if(!roaming||!usablePointer(e)||stage.contains(e.target)||e.target.closest('a,button,summary,input,select,video,label,[contenteditable]'))return;
+  if(!usablePointer(e)||!fullPage||stage.contains(e.target)||e.target.closest('a,button,summary,input,select,video,label,[contenteditable]'))return;
+  if(!roaming)freeRoam(e);
   pressAt(e);
 },{passive:true});
 document.addEventListener('pointerup',()=>{held=false;press=null});
 document.addEventListener('pointercancel',()=>{held=false;press=null});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&roaming){recall();stage.focus({preventScroll:true})}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&roaming&&!document.querySelector('dialog[open]')){recall();if(visible)stage.focus({preventScroll:true})}});
 window.addEventListener('resize',()=>{if(roaming){worldSize();defer()}});
-stage.onpointermove=e=>{if(!roaming&&(!fullPage||!fine.matches||e.pointerType!=='mouse'||reduce.matches))pointer(e)};
+stage.onpointermove=e=>{if(!roaming&&(!fullPage||e.pointerType!=='mouse'))pointer(e)};
 stage.onpointerdown=e=>{
   if(!e.isPrimary||e.target.closest('button'))return;
+  if(e.pointerType==='touch'&&roaming)dockRoam();
   if(e.button===0)stage.setPointerCapture(e.pointerId);
   pressAt(e);
 };
@@ -341,6 +357,7 @@ stage.onblur=leave;speaker.onclick=()=>deskPreview.active()?deskPreview.sound():
 size.oninput=()=>{setSize();deskPreview.refresh()};
 pets.forEach(p=>p.onclick=()=>{
   cancel();who=p.dataset.pet;name=p.textContent.trim();actor.alt=name;$('heroName').textContent=name;
+  returnHome.querySelectorAll('[data-cel]').forEach(i=>i.src=frame(i.dataset.cel));
   audio.pause();speaker.classList.remove('playing');
   pets.forEach(b=>b.setAttribute('aria-pressed',String(p===b)));
   moves.forEach(b=>b.querySelector('img').src=frame(still[b.dataset.action]||b.dataset.action));
@@ -368,7 +385,7 @@ const guideDescriptions=[
 ];
 const chapters=[...document.querySelectorAll('[data-guide]')];
 function showGuide(index){
- const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.3';
+ const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.4';
  chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)));
  $('panel').src=src;$('panel').alt='Windows 寵物清單 · '+chapters[index].querySelector('span').textContent;$('full').href=src;
  $('guideText').textContent=guideDescriptions[Number(chapters[index].dataset.guide)];
@@ -419,14 +436,14 @@ document.addEventListener('visibilitychange',()=>{
    const id=++revision,file=input.files?.[0];
    if(!file){tell('等待選取檔案');return}
    const match=downloads.filter(n=>Number(n.dataset.bytes)===file.size);
-   if(!match.length){tell('檔案大小和 7.4.3 版不符，請確認版本及下載來源。',false);return}
+   if(!match.length){tell('檔案大小和 7.4.4 版不符，請確認版本及下載來源。',false);return}
    tell('正在本機比對…');
    try{
      const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
      if(id!==revision)return;
      const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
      const pass=match.some(n=>n.textContent.trim()===hash);
-     tell(pass?'✓ 檔案與本頁的 7.4.3 版相同。':'檔案內容不符，請勿執行。',pass);
+     tell(pass?'✓ 檔案與本頁的 7.4.4 版相同。':'檔案內容不符，請勿執行。',pass);
    }catch{if(id===revision)tell('瀏覽器無法完成比對。請查看下方的 SHA-256。',false)}
  };
 })();
