@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080f20">
+<title>維港零點與海景酒店 2027｜DodoPad 多多追鼠跨年試玩</title>
+<meta name="description" content="讓多多、墨墨、雪球或柯基陪你在維多利亞港跨年。點摩天輪、渡輪、望遠鏡或禮花筒，試玩 DodoPad 的 2027 互動桌景。">
+<link rel="canonical" href="https://dodopad.pottedferret10.chatgpt.site/harbour">
+<meta property="og:image" content="https://dodopad.pottedferret10.chatgpt.site/assets/harbour-cover.png">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="harbour.css?v=7.4.6">
+<link rel="stylesheet" href="night.css?v=7.4.6">
+<script src="harbour.js?v=7.4.6" defer></script>
+<script src="night.js?v=7.4.6" defer></script>
+</head>
+<body>
+<svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="burst" viewBox="0 0 24 24"><path d="M12 1v3m0 4v1m0 6v5m8-16-5 5m-6 6-2 2m-3-5H1m15 0h6M5 5l4 4m6 6 4 4M4 20l-1 1M8 2l.8 1.8M17.4 6l1.4-1.4"/><circle cx="12" cy="12" r=".9"/></symbol>
+<symbol id="scope" viewBox="0 0 24 24"><path d="m6 9 12-6 3 6-12 6zM6.5 10 2 12l1.9 4L8 14m4-.5L7 22m6-9 4 9m-5-9v7M17 2l4.2 8"/></symbol>
+<symbol id="restart" viewBox="0 0 24 24"><path d="M4.6 9a8 8 0 1 1 .5 7M4 4v5h5"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8Z"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="shrink" viewBox="0 0 24 24"><path d="M9 3v6H3m18 0h-6V3m0 18v-6h6M3 15h6v6"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+</defs>
+</svg>
+<div class="stardust" aria-hidden="true"></div>
+<header>
+<a href="./" class="brand" title="回多多追鼠官網"><svg viewBox="0 0 40 40" class="mark" aria-hidden="true"><path d="M6 22 8 5l10 7 5-.2L33 5l1 17c1 15-29 16-28 0Z"/><path d="M13 21v2m14-2v2m-10 3q3 3 6 0M36 2v7m-3-3h6"/></svg>DodoPad</a>
+<div class="switches" role="group" aria-label="切換跨年桌景">
+ <button type="button" data-room="pier" aria-pressed="true">維港岸邊</button>
+ <button type="button" data-room="suite" aria-pressed="false">海景酒店</button>
+</div>
+<div class="tools">
+<details class="night-audio" data-night-audio>
+ <summary title="桌景聲音" aria-label="桌景聲音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="loud" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="hush" d="m16 10 5 5m-5 0 5-5"/></svg></summary>
+ <div class="night-channels">
+   <strong>桌景聲音</strong>
+   <button type="button" role="switch" data-channel="muted" aria-checked="false">全部靜音<i></i></button>
+   <button type="button" role="switch" data-channel="sea" aria-checked="true">海浪聲<i></i></button>
+   <button type="button" role="switch" data-channel="fx" aria-checked="true">互動音效<i></i></button>
+   <small>點景物開始，離開頁面自動停聲。</small>
+ </div>
+</details>
+<button type="button" id="motion" aria-label="暫停背景動態" title="暫停背景動態"><svg><use href="#pause"/></svg><span>暫停動態</span></button>
+<button type="button" id="expandView" aria-label="進入全螢幕" title="進入全螢幕"><svg><use href="#expand"/></svg></button>
+<a class="back" href="./"><svg><use href="#arrow"/></svg>回官網</a>
+</div>
+</header>
+<main>
+<section class="front" aria-labelledby="title">
+<div class="intro">
+ <p class="kicker"><i></i> HONG KONG <em>✦</em> 31 DEC 2026</p>
+ <h1 id="title"><span id="place">維港零點</span><b>2027</b></h1>
+ <p class="lead"><span id="arrival">在維多利亞港，和</span><span id="pal">多多</span>一起跨年。<br><span id="invite">點一點岸邊的道具，讓煙花升上夜空。</span></p>
+</div>
+<div class="buttons">
+ <button type="button" data-event="3" data-place="pier"><svg><use href="#burst"/></svg><span>放滿屏煙花</span></button>
+ <button type="button" data-event="2" data-place="pier"><svg><use href="#scope"/></svg><span>望遠鏡</span></button>
+ <button type="button" data-event="7" data-place="suite" hidden><svg><use href="#star"/></svg><span>捧起水晶球</span></button>
+ <button type="button" data-event="4" data-place="suite" hidden><svg><use href="#burst"/></svg><span>房匙倒數</span></button>
+</div>
+<div class="world">
+ <div class="silk"></div>
+ <div id="pier" role="group" aria-label="維港跨年，點選景物播放動畫">
+  <div id="ground" aria-hidden="true"></div>
+  <div id="resident"><img id="visitor" draggable="false" alt=""><button id="hat" type="button" data-event="5" aria-label="星夜禮帽 · 星光" title="星夜禮帽 · 星光"></button></div>
+  <p id="loading" role="status">維港正在點燈…</p>
+ </div>
+</div>
+</section>
+<div class="deck">
+<div class="pets" role="group" aria-label="陪你跨年的夥伴">
+  <button type="button" data-pet="0" aria-label="多多" aria-pressed="true"><img alt=""></button>
+  <button type="button" data-pet="1" aria-label="墨墨" aria-pressed="false"><img alt=""></button>
+  <button type="button" data-pet="2" aria-label="雪球" aria-pressed="false"><img alt=""></button>
+  <button type="button" data-pet="3" aria-label="柯基" aria-pressed="false"><img alt=""></button>
+</div>
+<div class="moments" data-place="pier" role="group" aria-label="點亮維港">
+  <button data-event="6" type="button">摩天輪</button>
+  <button data-event="20" type="button">呼叫渡輪</button>
+  <button data-event="4" type="button">倒數 2027</button>
+  <button data-event="5" type="button">星夜禮帽</button>
+</div>
+<div class="moments" data-place="suite" role="group" aria-label="探索酒店" hidden>
+ <button data-event="8" type="button">服務鈴</button>
+ <button data-event="9" type="button">關燈</button>
+ <button data-event="16" type="button">拉上窗簾</button>
+ <button data-event="17" type="button">看相框</button>
+</div>
+<button type="button" id="again"><svg><use href="#restart"/></svg>重播進場</button>
+</div>
+<footer><svg><use href="#star"/></svg><span id="status" role="status">選一位夥伴，再點摩天輪看看。</span><button id="halt" type="button" hidden>收起特效 <kbd>Esc</kbd></button></footer>
+</main>
+<noscript>請開啟 JavaScript 後試玩維港跨年。</noscript>
+</body>
+</html>

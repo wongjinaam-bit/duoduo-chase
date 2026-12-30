@@ -19,6 +19,9 @@ window.createDeskPreview=function({current,voice}){
    ready.set(src,p);return p;
  }
  const roomSelect=$('room-choice'),house=window.createDodoRoom($('mini-room'),preload,reduce);
+ const harbour=window.createVictoriaHarbour(area,{info:setMsg,hover(k,label){
+    if(area.classList.contains('hk-active')&&status==='idle')setMsg(k?label:'點場景或拖動寵物');
+ },error(){area.querySelector('.night-audio').hidden=true;setMsg('桌景載入失敗，請重新選擇')}});
  const live=$('mini-typing'),fx=live.getContext('2d'),keyboard=[...document.querySelectorAll('[data-key]')];
  const mouth={duo:[.897,.881,.864,.887],ink:[.900,.900,.899,.913],bun:[.915,.896,.899,.900],dog:[.861,.856,.863,.923]};
 
@@ -28,7 +31,7 @@ window.createDeskPreview=function({current,voice}){
  function model(){
    if(!loader)loader=Promise.resolve().then(async()=>{
      if(!window.WebAssembly||reduce.matches)return null;
-     const response=await fetch('skin.wasm?v=7.4.5');
+     const response=await fetch('skin.wasm?v=7.4.6');
      if(!response.ok)throw Error('offline');
      const {instance}=await WebAssembly.instantiate(await response.arrayBuffer());
      return instance.exports;
@@ -170,7 +173,7 @@ window.createDeskPreview=function({current,voice}){
    });
  }
  let sendEffect=null;
- roomSelect.addEventListener('change',()=>{position=null;idle()});
+ roomSelect.addEventListener('change',()=>{position=null;idle();if(area.classList.contains('hk-active'))void harbour.arm()});
  keyboard.forEach(button=>button.onclick=()=>drawKeyboard(button.dataset.key));
  function setMsg(msg){
    info.textContent=msg;
@@ -181,15 +184,22 @@ window.createDeskPreview=function({current,voice}){
    const theme=roomSelect.value,space=H-66;
    const t=(current().size-64)/176;
    let minX,minY,maxX,maxY;
+   const port=theme==='harbour'||theme==='hotel',suite=theme==='hotel';
+   area.querySelector('.night-audio').hidden=!port;
+   if(!port)harbour.hide();
    if(theme){
-     const roomW=Math.floor(Math.min(W-14,space*1.5)*(.61+.39*t));
-     const roomH=roomW/1.5;
-     u=roomW/(240*2.32);
+     const ratio=port?.64:1/1.5,feet=suite?.754:port?.825:.787;
+     const roomW=Math.floor(Math.min(W-14,space/ratio)*(.61+.39*t));
+     const roomH=roomW*ratio;
+     u=roomW/(240*(port?2.72:2.32));
      minX=roomW/2+2;maxX=W-minX;
-     minY=46+.787*roomH;maxY=H-19-.213*roomH;
+     minY=46+feet*roomH;maxY=H-19-(1-feet)*roomH;
      x=clamp(position?position.x*W:W*.5,minX,maxX);
      y=clamp(position?position.y*H:(minY+maxY)*.5,minY,maxY);
-     house.place(theme,x-roomW/2,y-.787*roomH,roomW);
+     if(port){
+       house.place('',0,0,0);
+       harbour.place(x-roomW/2,y-feet*roomH,roomW,0,suite);
+     }else house.place(theme,x-roomW/2,y-feet*roomH,roomW);
    }else{
      house.place('',0,0,0);
      u=Math.min((H-74)/166,(W-10)/240)*(.38+.62*t);
@@ -232,7 +242,8 @@ window.createDeskPreview=function({current,voice}){
      tray.classList.toggle('compact',Math.max(W-x,x)-68*u<344);
    }
  }
- function stop(){
+ function stop(leave=false){
+   if(leave)harbour.suspend();
    ++token;unarm();
    wool.hidden=true;live.hidden=true;balloon.hidden=true;body.classList.remove('at-keys');sendEffect=null;house.suspend();
    keyboard.forEach(b=>b.setAttribute('aria-pressed','false'));
@@ -250,7 +261,7 @@ window.createDeskPreview=function({current,voice}){
  }
  function idle(answer=''){
    stop();if(area.hidden||document.hidden)return;
-   layout();locate(34);setMsg('拖曳寵物換位置');
+   layout();locate(34);setMsg(area.classList.contains('hk-active')?'點場景或拖動寵物':'拖曳寵物換位置');
    if(!reduce.matches)model();
    if(answer){hint(answer);stillTimer=setTimeout(()=>{wish.hidden=true;request=''},1900)}
    if(!onScreen)return;
@@ -602,11 +613,11 @@ window.createDeskPreview=function({current,voice}){
  new ResizeObserver(()=>{if(!area.hidden&&area.clientWidth&&(area.clientWidth!==W||area.clientHeight!==H))idle()}).observe(area);
  new IntersectionObserver(([e])=>{
    onScreen=e.isIntersecting;if(area.hidden)return;
-   if(!onScreen)stop();else if(!status||status==='idle')idle();
+   if(!onScreen)stop(true);else if(!status||status==='idle')idle();
  }).observe(area);
- document.addEventListener('visibilitychange',()=>{if(!area.hidden){if(document.hidden)stop();else idle()}});
+ document.addEventListener('visibilitychange',()=>{if(!area.hidden){if(document.hidden)stop(true);else idle()}});
  return {
-   active:()=>!area.hidden,stop,
+   active:()=>!area.hidden,stop:()=>stop(true),
    refresh(){if(!area.hidden)idle()},
    swap(){if(!area.hidden){hasEaten=false;idle()}},
    sound(){if(status==='fetch'||status==='eat')voice();else tap(true)}

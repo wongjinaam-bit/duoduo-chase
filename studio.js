@@ -17,7 +17,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const file=id=>assets+id+'.png';
 const names=['多多','墨墨','雪球','柯基'],species=['duo','ink','bun','dog'];
 const targets=['原指標','小老鼠','紅點','','自訂','雷射筆','毛線球','飛盤'];
-const hats=['原樣','聖誕帽','派對帽','皇冠','小花髮夾'],hatArt=['','santa','party','crown','petal'];
+const hats=['原樣','聖誕帽','派對帽','皇冠','小花髮夾','星夜禮帽' ],hatArt=['','santa','party','crown','petal','midnight'];
 const traits=['活潑','黏人','慵懶','高冷'],voices=['貓咪','兔子','狗狗'],sounds=['meow','bunny','dog'];
 const gestures=['左鍵','右鍵','','大力晃','載入中','滾輪'],responses=['預設','揮爪','歪頭','翻滾','撒嬌','趴睡','跳起'];
 const poses=[0,1,2,3,8,9,10,11,34,36,40,42,37,45,51,55];
@@ -128,7 +128,7 @@ else if(query.get('mode')==='ai'){mode='ai';who='小夥伴'}
 }
 root.innerHTML=`
 <header><nav><a class="brand" href="${website}"><img width="39" height="48" alt="" src="${file('duo-34')}">多多追鼠</a>
-<div><a href="${website}">回官網</a><a href="${website}#plans">方案</a><a class="get" href="${website}DodoPad-Setup.exe?v=7.4.5" download>${icon('save')} Windows 版</a></div></nav></header>
+<div><a href="${website}">回官網</a><a href="${website}#plans">方案</a><a class="get" href="${website}DodoPad-Setup.exe?v=7.4.6" download>${icon('save')} Windows 版</a></div></nav></header>
 <div class="title"><div><h1>寵物工坊</h1><p>一點小巧思，讓桌面上的牠只屬於你。</p></div><button id="again">重新開始</button></div>
 <div class="workspace">
  <aside aria-label="寵物預覽">
@@ -169,7 +169,7 @@ function dressByWords(){
   matched.push(names[i]);
  });
  set([/活潑|活泼|好動|好动/,/黏|粘|跟屁/,/懶|懒|愛睡|爱睡/,/高冷|冷淡/],i=>{nature=i;matched.push(traits[i])});
- set([/不戴|原樣|原样|素顏|素颜/,/聖誕|圣诞/,/派對|派对|生日/,/皇冠|王冠|公主/,/小花|髮夾|发夹|髮飾|发饰|花朵|梅花|petal|flower/i],i=>{hat=i;matched.push(hats[i])});
+ set([/不戴|原樣|原样|素顏|素颜/,/聖誕|圣诞/,/派對|派对|生日/,/皇冠|王冠|公主/,/小花|髮夾|发夹|髮飾|发饰|花朵|梅花|petal|flower/i,/星夜|維港|维港|midnight/i],i=>{hat=i;matched.push(hats[i])});
  set([/原指標|原指针|原指針/,/老鼠|小鼠/,/紅點|红点/,null,null,/雷射|激光/,/毛線|毛线|線球|线球/,/飛盤|飞盘/],i=>{cursor=i;customGoal=false;matched.push(targets[i])});
  const tricks=[/預設|默认|默認/,/揮爪|挥爪|抬爪|拍爪/,/歪頭|歪头/,/翻滾|翻滚|打滾|打滚/,/撒嬌|撒娇/,/睡|趴/,/跳/];
  for(const part of t.split(/[，,。；、;\n]|(?:然後|然后)/)){
@@ -548,7 +548,7 @@ function last(){
  return `<h2>${esc(who)}準備好囉！</h2><p class="tip">先下載寵物檔，再匯入 Windows 的「多多追鼠」。${mode==='demo'?'小牧包含四格專屬進食動作，請使用 7.4 或更新版本。':'同一份檔案也能分享給朋友。'}</p>
  <div class="ticket"><img alt="" src="${path(8)}"><div><strong>${esc(who)}.duopet</strong><p>${traits[nature]} · ${hats[hat]} · ${customGoal?'自訂目標':targets[cursor]}</p></div></div>
  <h3>怎麼帶到桌面？</h3>
- <ol><li>開啟 <a href="${website}DodoPad-Setup.exe?v=7.4.5" download>最新版 Windows 程式</a>。</li>
+ <ol><li>開啟 <a href="${website}DodoPad-Setup.exe?v=7.4.6" download>最新版 Windows 程式</a>。</li>
  <li>左鍵點工作列右下角的貓圖示。</li><li>把 .duopet 拖到清單，或到「新增寵物」按「匯入寵物」。用滾輪或滑桿找收藏。</li></ol>
  <p class="micro">分享檔只帶上寵物造型與設定，不包含原始照片、文字描述或帳號資訊。</p>`;
 }

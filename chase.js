@@ -451,7 +451,7 @@ const guideDescriptions=[
 ];
 const chapters=[...document.querySelectorAll('[data-guide]')];
 function showGuide(index){
- const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.5';
+ const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.6';
  chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)));
  $('panel').src=src;$('panel').alt='Windows 寵物清單 · '+chapters[index].querySelector('span').textContent;$('full').href=src;
  $('guideText').textContent=guideDescriptions[Number(chapters[index].dataset.guide)];
@@ -502,14 +502,14 @@ document.addEventListener('visibilitychange',()=>{
    const id=++revision,file=input.files?.[0];
    if(!file){tell('等待選取檔案');return}
    const match=downloads.filter(n=>Number(n.dataset.bytes)===file.size);
-   if(!match.length){tell('檔案大小和 7.4.5 版不符，請確認版本及下載來源。',false);return}
+   if(!match.length){tell('檔案大小和 7.4.6 版不符，請確認版本及下載來源。',false);return}
    tell('正在本機比對…');
    try{
      const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
      if(id!==revision)return;
      const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
      const pass=match.some(n=>n.textContent.trim()===hash);
-     tell(pass?'✓ 檔案與本頁的 7.4.5 版相同。':'檔案內容不符，請勿執行。',pass);
+     tell(pass?'✓ 檔案與本頁的 7.4.6 版相同。':'檔案內容不符，請勿執行。',pass);
    }catch{if(id===revision)tell('瀏覽器無法完成比對。請查看下方的 SHA-256。',false)}
  };
 })();
