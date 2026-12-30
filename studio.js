@@ -126,7 +126,7 @@ else if(query.get('mode')==='ai'){mode='ai';who='小夥伴'}
 }
 root.innerHTML=`
 <header><nav><a class="brand" href="${website}"><img width="39" height="48" alt="" src="${file('duo-34')}">多多追鼠</a>
-<div><a href="${website}">回官網</a><a href="${website}#plans">方案</a><a class="get" href="${website}DodoPad-Setup.exe?v=7.4.2" download>${icon('save')} Windows 版</a></div></nav></header>
+<div><a href="${website}">回官網</a><a href="${website}#plans">方案</a><a class="get" href="${website}DodoPad-Setup.exe?v=7.4.3" download>${icon('save')} Windows 版</a></div></nav></header>
 <div class="title"><div><h1>寵物工坊</h1><p>一點小巧思，讓桌面上的牠只屬於你。</p></div><button id="again">重新開始</button></div>
 <div class="workspace">
  <aside aria-label="寵物預覽">
@@ -512,7 +512,7 @@ function last(){
  return `<h2>${esc(who)}準備好囉！</h2><p class="tip">先下載寵物檔，再匯入 Windows 的「多多追鼠」。${mode==='demo'?'小牧包含四格專屬進食動作，請使用 7.4 或更新版本。':'同一份檔案也能分享給朋友。'}</p>
  <div class="ticket"><img alt="" src="${path(8)}"><div><strong>${esc(who)}.duopet</strong><p>${traits[nature]} · ${hats[hat]} · ${customGoal?'自訂目標':targets[cursor]}</p></div></div>
  <h3>怎麼帶到桌面？</h3>
- <ol><li>開啟 <a href="${website}DodoPad-Setup.exe?v=7.4.2" download>最新版 Windows 程式</a>。</li>
+ <ol><li>開啟 <a href="${website}DodoPad-Setup.exe?v=7.4.3" download>最新版 Windows 程式</a>。</li>
  <li>左鍵點工作列右下角的貓圖示。</li><li>把 .duopet 拖到清單，或到「新增寵物」按「匯入寵物」。用滾輪或滑桿找收藏。</li></ol>
  <p class="micro">分享檔只帶上寵物造型與設定，不包含原始照片、文字描述或帳號資訊。</p>`;
 }
