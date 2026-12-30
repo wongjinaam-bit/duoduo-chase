@@ -59,7 +59,7 @@ function preload(){
   for(const i of [36,37,44,45,48,77,78,79,80,81,82,83,84])load(frame(i));
 }
 let flip=false,playing=0,serial=0,keyDirection=1,card=null,active=false,press=null;
-let blinkTimer,actionTimer,returnTimer,quietTimer,idleTick,idleToken=0;
+let blinkTimer,actionTimer,gestureLimit,returnTimer,quietTimer,idleTick,idleToken=0;
 let turns=[],visible=true;
 const playground=$('roam-layer'),flyout=$('roam-options'),roamBtn=$('roam-switch'),returnHome=$('return-home');
 const fine=matchMedia('(pointer:fine) and (hover:hover)');
@@ -231,7 +231,7 @@ function releaseCard(){
   card.classList.remove('waiting','meter');card.setAttribute('aria-pressed','false');card=null;
 }
 function cancel(){
-  ++serial;clearTimeout(actionTimer);clearTimeout(returnTimer);
+  ++serial;clearTimeout(actionTimer);clearTimeout(gestureLimit);clearTimeout(returnTimer);
   turns=[];restPoint=null;action=playing=0;flip=false;releaseCard();stage.dataset.busy='false';stage.dataset.turning='false';
 }
 async function react(id,button=null,reverse=false){
@@ -246,6 +246,15 @@ async function react(id,button=null,reverse=false){
     card=button;card.setAttribute('aria-pressed','true');
     if(id===34)button.classList.add('waiting');
     if(id===46)button.classList.add('meter');
+  }
+  if(!button&&(id===51||id===55)){
+    // A network stall must not reserve the next gesture or leave us seated.
+    // Allow the full authored duration and a short scheduling margin.
+    gestureLimit=setTimeout(()=>{
+      if(token!==serial)return;
+      cancel();idle();
+      if(!active&&!held)reset();
+    },frames.reduce((ms,cel)=>ms+cel.delay,200));
   }
   const loading=setTimeout(()=>{if(token===serial)stage.dataset.busy='true'},200);
   // Fetch together, but start as soon as the first cel can be drawn.
