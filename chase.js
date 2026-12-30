@@ -47,10 +47,16 @@ function load(url){
   }
   return cache.get(url);
 }
+// Keep the first stride and click responsive on cold connections. The
+// remaining gesture poses share the same bounded cache as the gait.
+const gestureTiles=[...new Set([36,45,55,51,37].flatMap(id=>sequence[id].map(c=>c.tile)))];
 function preload(){
-  for(let i=0;i<32;i++)load(frame(i));
+  for(const i of [34,0,8,16,24,77,81])load(frame(i));
   for(let i=0;i<6;i++)load('assets/mouse-'+i+'.png');
-  [34,36,37,44,45,48,77,78,79,80,81,82,83,84].forEach(i=>load(frame(i)));
+  if(!navigator.connection?.saveData && !reduce.matches)
+    for(const i of gestureTiles)load(frame(i));
+  for(let i=0;i<32;i++)load(frame(i));
+  for(const i of [36,37,44,45,48,77,78,79,80,81,82,83,84])load(frame(i));
 }
 let flip=false,playing=0,serial=0,keyDirection=1,card=null,active=false,press=null;
 let blinkTimer,actionTimer,returnTimer,quietTimer,idleTick,idleToken=0;
@@ -242,19 +248,23 @@ async function react(id,button=null,reverse=false){
     if(id===46)button.classList.add('meter');
   }
   const loading=setTimeout(()=>{if(token===serial)stage.dataset.busy='true'},200);
-  try{
-    await Promise.all([...new Set(frames.map(o=>frame(o.tile)))].map(src=>{
-      const img=load(src);
-      return img.decode?img.decode():Promise.resolve();
+  // Fetch together, but start as soon as the first cel can be drawn.
+  // A late cel holds the last complete pose and never resets the actor.
+  const ready=new Map();
+  for(const {tile} of frames){
+    if(ready.has(tile))continue;
+    const src=frame(tile),img=load(src);
+    const decoded=img.decode?img.decode():img.complete?Promise.resolve():new Promise((ok,fail)=>{
+      img.addEventListener('load',ok,{once:true});
+      img.addEventListener('error',fail,{once:true});
+    });
+    ready.set(tile,decoded.then(()=>img.naturalWidth>0,()=>{
+      if(cache.get(src)===img)cache.delete(src);
+      return false;
     }));
-  }catch{
-    if(token===serial){cancel();idle();$('hint').textContent='動作尚未載好，請再試一次'}
-    return;
-  }finally{clearTimeout(loading)}
-  if(token!==serial)return;
-  stage.dataset.busy='false';stage.dataset.turning=String(id===51&&active);
+  }
   let step=0;
-  const advance=()=>{
+  const advance=async()=>{
     if(token!==serial)return;
     if(step>=frames.length){
       if(id===45&&held){step=2}
@@ -265,6 +275,14 @@ async function react(id,button=null,reverse=false){
       }
     }
     const cel=frames[step++];
+    const ok=await ready.get(cel.tile);
+    clearTimeout(loading);
+    if(token!==serial)return;
+    if(!ok){
+      cancel();idle();$('hint').textContent='動作尚未載好，請再試一次';
+      return;
+    }
+    stage.dataset.busy='false';stage.dataset.turning=String(id===51&&active);
     action=cel.tile;flip=id===51&&step<12&&(!!cel.mirror!==reverse);defer();
     if(card){const img=card.querySelector('img');img.src=frame(cel.tile);img.style.transform=flip?'scaleX(-1)':''}
     actionTimer=setTimeout(advance,cel.delay);
