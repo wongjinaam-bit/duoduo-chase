@@ -9,7 +9,7 @@ let action=0,queued=false,speed=0,sprint=0;
 const motion=window.DuoMotion;
 const still={36:80,37:83,55:53,34:108};
 const sequence={
-  36:motion.paw,37:motion.tilt,51:motion.roll,47:motion.look,55:motion.dizzy,34:motion.wait,
+  36:motion.paw,37:motion.tilt,51:motion.roll,55:motion.dizzy,34:motion.wait,
   45:[{tile:41,delay:125},{tile:44,delay:155},{tile:45,delay:670},{tile:44,delay:175}],
   46:[{tile:37,delay:150},{tile:46,delay:535},{tile:38,delay:240}],
   48:[{tile:37,delay:110},{tile:48,delay:620},{tile:37,delay:230}]
@@ -30,7 +30,7 @@ function preload(){
 }
 let flip=false,playing=0,serial=0,keyDirection=1,card=null,active=false,press=null;
 let blinkTimer,actionTimer,returnTimer,quietTimer,idleTick,idleToken=0;
-let turns=[],turnTimer,visible=true;
+let turns=[],visible=true;
 const playground=$('roam-layer'),flyout=$('roam-options'),roamBtn=$('roam-switch'),returnHome=$('return-home');
 const fine=matchMedia('(pointer:fine) and (hover:hover)');
 let mouseSeen=false,protectedControl=null;
@@ -165,7 +165,7 @@ function reset(){
   const v=(Number(size.value)-64)/176;
   scale=Math.min((h-48)/157,(w-38)/205)*(.33+.67*Math.pow(v,.7));
   x=w*.5+(scale*110+clamp(w*.145,42,86))*.5;
-  turns=[];clearTimeout(turnTimer);
+  turns=[];
   y=h*.51;dir=1;held=false;press=null;active=false;stage.classList.remove('active');idle();hint();
 }
 function setSize(){
@@ -184,7 +184,7 @@ function releaseCard(){
   card.classList.remove('waiting','meter');card.setAttribute('aria-pressed','false');card=null;
 }
 function cancel(){
-  ++serial;clearTimeout(actionTimer);clearTimeout(returnTimer);clearTimeout(turnTimer);
+  ++serial;clearTimeout(actionTimer);clearTimeout(returnTimer);
   turns=[];restPoint=null;action=playing=0;flip=false;releaseCard();stage.dataset.busy='false';stage.dataset.turning='false';
 }
 async function react(id,button=null,reverse=false){
@@ -234,7 +234,7 @@ async function react(id,button=null,reverse=false){
 function recognize(nx,ny,now){
   const last=turns[turns.length-1];
   if(last&&Math.hypot(nx-last.x,ny-last.y)<3)return;
-  if(last&&now-last.t>285)turns=[];
+  if(last&&now-last.t>260)turns=[];
   turns.push({x:nx,y:ny,t:now});
   turns=turns.filter(p=>now-p.t<1140).slice(-100);
   if(turns.length<4)return;
@@ -249,22 +249,20 @@ function recognize(nx,ny,now){
     }
     if(Math.abs(angle)>5.44&&Math.abs(angle)>.86*total&&Math.hypot(nx-xs[0],ny-ys[0])<Math.min(dx,dy)*.45){react(51,null,angle<0);return}
   }
-  if(Math.min(dx,dy)>Math.max(22,Math.max(dx,dy)*.45)){clearTimeout(turnTimer);return}
-  const points=dx>=dy?xs:ys,wide=Math.max(dx,dy)>=65;
-  let a=points[0],dir=0,reversals=0;
-  for(const p of points){
-    const next=Math.sign(p-a);
-    if(next===dir){a=p;continue}
-    if(Math.abs(p-a)<(wide?55:12))continue;
-    if(dir)reversals++;dir=next;a=p;
+  // Native shakePet uses 76 px travel and four rapid reversals. Tiny
+  // back-and-forth corrections must never queue an idle head movement.
+  if(Math.max(dx,dy)<76||Math.min(dx,dy)>Math.max(dx,dy)*.45)return;
+  const points=dx>=dy?xs:ys;
+  let pivot=points[0],axis=0,reversals=0,when=turns[0].t;
+  for(let k=1;k<points.length;k++){
+    const p=points[k],direction=Math.sign(p-pivot),stamp=turns[k].t;
+    if(stamp-when>240){axis=reversals=0;pivot=p;when=stamp;continue}
+    if(direction===axis&&axis){pivot=p;when=stamp;continue}
+    if(Math.abs(p-pivot)<76)continue;
+    if(axis)reversals++;
+    axis=direction;pivot=p;when=stamp;
   }
-  if(wide){
-    clearTimeout(turnTimer);
-    if(reversals>=4)react(55);
-  }else if(reversals>=2){
-    clearTimeout(turnTimer);
-    turnTimer=setTimeout(()=>{if(!playing&&!held&&active)react(47)},115);
-  }
+  if(reversals>=4)react(55);
 }
 function mwEdge(){return Math.min(.38*w,scale*124+46)}
 function follow(nx,ny,gesture=true){
@@ -290,7 +288,7 @@ function pointer(e,gesture=true){
   else{const r=stage.getBoundingClientRect();follow(clamp(e.clientX-r.left,0,w),clamp(e.clientY-r.top,0,h),gesture)}
 }
 function leave(){
-  if(held||roaming)return;active=false;clearTimeout(turnTimer);turns=[];
+  if(held||roaming)return;active=false;turns=[];
   if(!playing){clearTimeout(returnTimer);returnTimer=setTimeout(reset,380)}
 }
 function pressAt(e){
