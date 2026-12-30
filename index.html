@@ -4,14 +4,32 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#fbf8ef">
-<meta name="description" content="多多、墨墨、柯基和雪球能跟著滑鼠跑，也能待在桌面陪你。試玩、下載，或到寵物工坊設計角色、配件和追逐目標。">
-<title>多多追鼠 · 會追著滑鼠跑的桌面寵物</title>
-<link rel="icon" href="assets/duo-34.png">
-<link rel="stylesheet" href="style.css?v=7.2.1">
-<script src="metrics.js?v=7.2" defer></script>
-<script src="actions.js?v=7.2" defer></script>
-<script src="desk.js?v=7.2" defer></script>
-<script src="chase.js?v=7.2.1" defer></script>
+<meta name="google-site-verification" content="Hvy2fI_jYjWsWGrCkD7OBua0RUZtH9m4wdHCzKsFPyc" />
+<meta name="description" content="DodoPad 多多追鼠是 Windows 桌面寵物。選多多、墨墨、柯基或雪球，試玩追鼠、桌寵與餵食，下載電腦版或匯入本機寵物。">
+<title>DodoPad 多多追鼠｜Windows 桌面寵物下載與試玩</title>
+<link rel="canonical" href="https://dodopad.pottedferret10.chatgpt.site/">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DodoPad 多多追鼠 · Windows 桌面寵物">
+<meta property="og:description" content="四隻小夥伴，陪你追鼠、玩耍和休息。先在網頁試玩，再帶回桌面。">
+<meta property="og:url" content="https://dodopad.pottedferret10.chatgpt.site/">
+<meta property="og:image" content="https://dodopad.pottedferret10.chatgpt.site/assets/dodopad.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"WebSite","name":"DodoPad 多多追鼠","alternateName":["DodoPad","多多追鼠","多多Pad","Dodo 桌寵"],"url":"https://dodopad.pottedferret10.chatgpt.site/","inLanguage":"zh-Hant"},
+{"@type":"SoftwareApplication","name":"DodoPad 多多追鼠","alternateName":["DodoPad","多多追鼠","多多Pad"],"url":"https://dodopad.pottedferret10.chatgpt.site/","description":"Windows 互動桌面寵物，包含追鼠和桌寵模式、四隻內建寵物、餵食與本機匯入。","image":"https://dodopad.pottedferret10.chatgpt.site/assets/dodopad.png","applicationCategory":"EntertainmentApplication","operatingSystem":"Windows 10, Windows 11 (x64)","softwareVersion":"7.4.2","downloadUrl":"https://dodopad.pottedferret10.chatgpt.site/DodoPad-Setup.exe?v=7.4.2","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}
+</script>
+<script defer src="release.js?v=7.4.2"></script>
+<link rel="icon" href="assets/dodopad.png">
+<link rel="stylesheet" href="style.css?v=7.4.2">
+<link rel="stylesheet" href="release.css?v=7.4.2">
+<script src="metrics.js?v=7.4.2" defer></script>
+<script src="actions.js?v=7.4.2" defer></script>
+<script src="furniture.js?v=7.4.2" defer></script>
+<script src="rooms.js?v=7.4.2" defer></script>
+<script src="desk.js?v=7.4.2.1" defer></script>
+<script src="chase.js?v=7.4.2" defer></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols">
@@ -22,19 +40,20 @@
  <symbol id="star" viewBox="0 0 40 40"><path d="M20 2Q22 18 38 20Q22 22 20 38Q18 22 2 20Q18 18 20 2Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/></symbol>
 </svg>
 <header><div class="wrap nav">
-<a class="brand" href="#top"><svg><use href="#paw"/></svg>多多追鼠</a>
-<nav><a href="#play">互動玩法</a><a href="#list">寵物清單</a><a href="studio.html" class="workshop-link">寵物工坊</a><a href="#faq">常見問題</a><a href="Duoduo.exe?v=7.2" download class="navdl"><svg class="icon"><use href="#download"/></svg>下載</a></nav>
+<a class="brand" href="#top"><img src="assets/dodopad.png" alt="" width="42" height="42">DodoPad <span>多多追鼠</span></a>
+<nav><a href="#play">互動玩法</a><a href="#list">寵物清單</a><a href="studio.html" class="workshop-link">寵物工坊</a><a href="#plans">方案</a><a href="#faq">常見問題</a><a href="DodoPad-Setup.exe?v=7.4.2" download class="navdl"><svg class="icon"><use href="#download"/></svg>下載</a></nav>
 </div></header>
+<div id="roam-layer" hidden aria-hidden="true"></div>
 <main id="top">
-<section class="wrap hero">
+<section class="wrap hero" id="download-app">
 <div class="intro">
-<div class="eyebrow"><span></span> WINDOWS 桌面寵物 · v7.2</div>
+<div class="eyebrow"><span></span> DodoPad · Windows 桌面寵物 · v7.4.2</div>
 <h1>滑鼠一動，<br><em id="heroName">多多</em>就跟上<span class="period">。</span></h1>
-<p>慢慢移，牠陪你散步。快快滑，牠就拔腿追。<br>點「桌寵試玩」，把牠拖到你喜歡的角落。</p>
-<div class="hero-actions"><a class="primary" href="Duoduo.exe?v=7.2" download><svg class="icon"><use href="#download"/></svg>下載 Windows 版</a><a class="secondary workshop-link" href="studio.html">自訂寵物 <span>↗</span></a></div>
-<div class="meta">Windows 10 / 11 · x64　免安裝 · 17.8 MB</div>
+<p>慢慢移，牠陪你散步。快快滑，牠就拔腿追。<br>切到桌寵，選一間小屋，讓牠陪你打字。</p>
+<div class="hero-actions" id="get-app"><a class="primary" href="DodoPad-Setup.exe?v=7.4.2" download><svg class="icon"><use href="#download"/></svg>免費下載 Windows 版</a><a class="secondary workshop-link" href="studio.html">自訂寵物 <span>↗</span></a></div>
+<div class="meta">Windows 10 / 11 · x64　安裝版 <span id="mb">24.0 MB</span>　<a class="portable" href="Duoduo.exe?v=7.4.2" download>免安裝版 ↓</a></div>
 <div class="meta sign-info">尚未數位簽章，Windows 可能提示發行者不明。<button type="button" data-verify>核對下載檔</button></div>
-<a href="#film" class="watch">▷　看 25 秒動作實測</a>
+<div id="quick-links"><a href="#film" class="watch">看 52 秒實測</a><button type="button" data-share>分享官網</button></div><p id="update-status" role="status" hidden></p>
 </div>
 <div class="demo">
 <div class="bar"><span class="lamps"><b></b><b></b><b></b></span>
@@ -45,13 +64,18 @@
 <svg class="star one"><use href="#star"/></svg><svg class="star two"><use href="#star"/></svg>
 <img fetchpriority="high" id="actor" src="assets/duo-34.png" alt="多多" draggable="false">
 <img id="mouse" src="assets/mouse-0.png" draggable="false" alt="小老鼠">
-<div id="hint">移動滑鼠，讓多多追追看</div>
+<div id="return-home" hidden><img src="assets/print-duo.png" alt=""><span>夥伴正在網頁上散步</span><button type="button" id="recall">叫牠回來</button></div>
+ <div id="hint">移動滑鼠，讓多多追追看</div>
 </div>
 <div class="stage" id="desk" role="group" aria-label="桌寵試玩，拖動寵物或使用方向鍵移動。餓了可點牠餵食。" hidden>
+<canvas id="mini-room" aria-hidden="true" hidden></canvas>
+    <canvas id="thread" tabindex="-1" role="application" hidden></canvas>
+    <canvas id="mini-typing" aria-hidden="true" hidden></canvas>
  <div class="desk-tools">
   <button id="open-food" aria-expanded="false" aria-controls="food-options">餵食</button>
-  <button id="throw-yarn">拋線球</button>
-  <button id="home-pet">回右下角</button>
+  <button id="draw-laser" type="button" aria-pressed="false">雷射筆</button>
+  <button id="throw-yarn" type="button" aria-pressed="false">毛線球</button>
+  <button id="throw-disc" type="button" aria-pressed="false">飛盤</button>
  </div>
  <div id="food-options" role="group" aria-label="選一道餐點" hidden>
   <button data-food="fish"><img loading="lazy" alt="" src="assets/fish.png">香烤魚</button>
@@ -62,7 +86,14 @@
  <button id="desk-pet" aria-label="拖動寵物，或輕點互動"><img id="companion" alt="" draggable="false"></button>
  <img id="game-item" alt="" draggable="false" hidden>
  <button id="wish" hidden><img id="wish-pic" alt=""></button>
- <span id="desk-info" role="status">拖曳寵物換位置</span>
+ <span id="desk-bubble" aria-hidden="true" hidden></span>
+<span id="desk-info" role="status">拖曳寵物換位置</span>
+</div>
+<div id="roam-options" hidden><span>滑鼠移到哪，牠就跟到哪</span><button id="roam-switch" type="button" role="switch" aria-checked="true">全頁追鼠<i></i></button></div>
+ <div id="desk-choices" hidden>
+<label for="room-choice">小屋</label><select id="room-choice" aria-label="背景選擇">
+<option value="hearth">聖誕暖屋</option><option value="study">午後書房</option><option value="kitchen">晨光廚房</option><option value="">無背景</option></select>
+<div role="group" aria-label="試播按鍵動作"><button data-key="typing">打字</button><button data-key="enter">Enter</button><button data-key="erase">退格 × 5</button></div>
 </div>
 <div class="controls">
 <div class="pets" role="group" aria-label="選擇寵物">
@@ -76,15 +107,14 @@
 </div>
 </section>
 <section id="play"><div class="wrap">
-<div class="sectionHead"><h2>牠還會做什麼<span>？</span></h2><p>點一下試玩，桌面版還能自訂六種手勢。</p></div>
+<div class="sectionHead"><h2>牠還會做什麼<span>？</span></h2><p>點一下試玩，桌面版還能自訂五種反應。</p></div>
 <div class="moves">
 <button data-action="36"><img loading="lazy" alt="" src="assets/duo-80.png"><strong>伸爪擊掌</strong>按一下左鍵</button>
 <button data-action="37"><img loading="lazy" alt="" src="assets/duo-83.png"><strong>好奇歪頭</strong>按一下右鍵</button>
 <button data-action="45"><img loading="lazy" alt="" src="assets/duo-45.png"><strong>伸爪抓住</strong>按住並拖曳</button>
 <button data-action="51"><img loading="lazy" alt="" src="assets/duo-51.png"><strong>翻滾</strong>畫一個圈</button>
-<button data-action="47"><img loading="lazy" alt="" src="assets/duo-47.png"><strong>左右張望</strong>小幅來回移動</button>
-<button data-action="55"><img loading="lazy" alt="" src="assets/duo-55.png"><strong>暈倒</strong>快速大幅搖晃</button>
-<button data-action="34"><img loading="lazy" alt="" src="assets/duo-34.png"><strong>陪你等</strong>系統指標轉圈</button>
+<button data-action="55"><img loading="lazy" alt="" src="assets/duo-53.png"><strong>眼冒金星</strong>快速大幅搖晃</button>
+<button data-action="34"><img loading="lazy" alt="" src="assets/duo-108.png"><strong>陪你等</strong>載入時停下來才觸發</button>
 <button data-action="46"><img loading="lazy" alt="" src="assets/duo-46.png"><strong>聽音量</strong>調整系統音量</button>
 <button data-action="48"><img loading="lazy" alt="" src="assets/duo-48.png"><strong>叫一聲</strong>Ctrl + Alt + J</button>
 </div>
@@ -92,40 +122,45 @@
 <section class="wrap film" id="film">
  <div class="copy">
   <div class="eyebrow">桌寵模式</div><h2>給牠一個小角落<span class="period">。</span></h2>
-  <p>按 <kbd>Ctrl + Alt + P</kbd>，牠會在桌面右下角坐好。把牠拖到喜歡的地方，牠就在那裡打盹。餓了會輕輕提醒，想玩時也會來邀你。</p>
-  <p>點牠回應邀請，想安靜時可在「陪伴」關閉陪玩邀請。按同一組按鍵繼續追鼠，位置和親密度都會保留。</p>
-  <a class="watch" href="assets/action-demo.mp4?v=7.2" target="_blank" rel="noopener">另開動作實測 ↗</a>
+<p>按 <kbd>Ctrl + Alt + P</kbd> 切換桌寵。拖曳牠找個好位置，再從「桌景」選聖誕暖屋、午後書房或晨光廚房。每間小屋從地板、牆面到家具，用 18 件小物慢慢搭起來。也可以不加背景。</p>
+<p>打字時，牠會拿出自己的小鍵盤。按下 Enter 送出紙飛機，兩秒內按五次退格鍵，鍵帽就會飛起。滑鼠停在牠身上，左邊挑點心、右邊選玩具。</p>
+  <a class="watch" href="assets/room-demo.mp4?v=7.4.2" target="_blank" rel="noopener">另開小屋實測 ↗</a>　<a class="watch" href="assets/action-demo.mp4?v=7.4.2" target="_blank" rel="noopener">更多追鼠動作 ↗</a>
  </div>
- <video controls playsinline preload="none" poster="assets/film-cover.png" src="assets/action-demo.mp4?v=7.2" aria-label="25 秒無聲演示，含擊掌、歪頭、翻身、吃飯、睡覺、撿球與腳印">瀏覽器無法播放時，請用旁邊的連結開啟影片。</video>
+ <video controls playsinline preload="none" poster="assets/room-cover.png" src="assets/room-demo.mp4?v=7.4.2" aria-label="52 秒無聲實測，含打字、退格、小屋、餵食和玩具">瀏覽器無法播放時，請用旁邊的連結開啟影片。</video>
 </section>
 <section class="wrap guide" id="list">
  <div class="manual">
  <div class="eyebrow">WINDOWS 版 · 寵物清單</div>
  <h2>每隻小夥伴，<br>都有自己的脾氣<span class="period">。</span></h2>
- <p>點工作列右下角的貓圖示，或再開一次程式。選一頁，看看實際的設定畫面。</p>
- <div class="chapters" aria-label="寵物清單各分頁">
- <button data-guide="0" aria-pressed="true"><span>寵物</span><b>放大、縮小，決定何時開始跑</b><i>↗</i></button>
- <button data-guide="1" aria-pressed="false"><span>互動</span><b>開關九種反應，調整叫聲音量</b><i>↗</i></button>
- <button data-guide="2" aria-pressed="false"><span>陪伴</span><b>找個玩伴、丟玩具，發現手勢彩蛋</b><i>↗</i></button>
- <button data-guide="3" aria-pressed="false"><span>裝扮</span><b>戴上皇冠，換個追逐目標</b><i>↗</i></button>
- <button data-guide="4" aria-pressed="false"><span>自訂</span><b>改手勢、匯入寵物、分享給朋友</b><i>↗</i></button>
- <button aria-label="查看餵食說明" data-guide="5" aria-pressed="false"><span>餵食</span><b>選一份餐點，看牠低頭把食物吃完</b><i>↗</i></button>
- <button data-guide="6" aria-pressed="false"><span>親密</span><b>看看牠的飽食度和解鎖的互動</b><i>↗</i></button>
- <button data-guide="7" aria-pressed="false"><span>桌寵</span><b>調整入睡時間、回右下角或陪牠玩</b><i>↗</i></button>
+<p>雙擊桌面的貓咪捷徑，或點一下通知區的圖示。點選下方分頁預覽 Windows 版。</p>
+ <div class="guide-mode" role="group" aria-label="預覽不同模式的清單">
+   <button type="button" aria-pressed="true" data-mode-view="chase">追鼠模式</button>
+   <button type="button" aria-pressed="false" data-mode-view="desk">桌寵模式</button>
+ </div>
+ <div class="chapters" aria-label="預覽寵物清單">
+   <button type="button" data-guide="0" aria-pressed="true"><span>寵物</span></button>
+   <button type="button" data-guide="1" aria-pressed="false"><span>互動</span></button>
+   <button type="button" data-guide="2" aria-pressed="false"><span>陪伴</span></button>
+   <button type="button" data-guide="3" aria-pressed="false"><span>裝扮</span></button>
+   <button type="button" data-guide="9" aria-pressed="false"><span>專注</span></button>
+   <button type="button" data-guide="5" aria-pressed="false"><span>餵食</span></button>
+   <button type="button" data-guide="6" aria-pressed="false"><span>親密</span></button>
+   <button type="button" data-guide="4" aria-pressed="false"><span>新增寵物</span></button>
+   <button type="button" data-guide="10" aria-pressed="false"><span>設定</span></button>
  </div>
  <div id="guideText" aria-live="polite">第一條滑桿就是寵物大小，從 64 到 240 px。點開親密度，可以看到愛心、擊掌和撒嬌的解鎖進度。</div>
  </div>
- <div class="print"><img loading="lazy" id="panel" src="assets/settings-0.png" width="920" height="1220" alt="Windows 寵物清單的寵物頁和三條滑桿">
- <a id="full" href="assets/settings-0.png" target="_blank" rel="noopener">看原尺寸畫面 ↗</a></div>
+ <div class="print"><img loading="lazy" id="panel" src="assets/settings-0.png?v=7.4.2" width="920" height="1220" alt="Windows 寵物清單的寵物頁和三條滑桿">
+ <a id="full" href="assets/settings-0.png?v=7.4.2" target="_blank" rel="noopener">看原尺寸畫面 ↗</a></div>
 </section>
 <section class="stories">
  <div class="wrap">
  <div class="sectionHead"><h2>一起把桌面變成小遊樂場<span>。</span></h2><p>在 Windows 版「陪伴」裡試試</p></div>
  <div class="moments">
  <article class="friends"><div><img loading="lazy" src="assets/ink-34.png" alt=""><img loading="lazy" src="assets/dog-40.png" alt=""></div>
- <h3>兩隻一起玩</h3><p>選一位玩伴，在「一起追」與「接力追」之間切換。試試讓柯基接棒，把毛線球叼回來。</p></article>
+ <h3>兩隻一起玩</h3><p>選一位玩伴，在「一起追」與「接力追」之間切換。一隻先撥球，另一隻接著踢。玩飛盤時，牠們會在半路傳給對方。</p><p><a class="watch" href="assets/relay-demo.mp4?v=7.4.2" target="_blank" rel="noopener">看 10 秒雙寵接力 ↗</a></p></article>
  <article class="toys"><div><img loading="lazy" src="assets/pen.png" alt=""><img loading="lazy" src="assets/yarn.png" alt=""><img loading="lazy" src="assets/disc.png" alt=""></div>
- <h3>把玩具丟出去</h3><p>追鼠時選玩具，在空白處按住左鍵直到出現箭頭，移動瞄準，放開投出。也能按 <kbd>Ctrl + Alt + T</kbd> 快速玩一次。</p></article>
+<h3>三種玩具，三種玩法</h3><p>選雷射筆，按住畫路線，鬆手讓牠跑到起點再追光。毛線球和飛盤要按住蓄力，拖曳瞄準後放開。毛線會隨著每一腳慢慢捲回來，飛盤則由牠叼回。電腦版也能按 <kbd>Ctrl + Alt + T</kbd> 拿起玩具，按 <kbd>Esc</kbd> 取消。</p></article>
  <article class="tricks"><div><img loading="lazy" src="assets/bun-42.png" alt=""><img loading="lazy" src="assets/heart.png" alt=""></div>
  <h3>偷偷比個心</h3><p>連點三下、畫圈，或一口氣畫出愛心。解開手勢彩蛋，陪得越久，就能看到更多親密反應。</p></article>
  </div>
@@ -143,34 +178,74 @@
 <ol>
 <li><b>01</b><div><strong>挑選主角</strong>取名字，選性格，再配一頂派對帽。</div><img loading="lazy" src="assets/ink-34.png" alt=""></li>
 <li><b>02</b><div><strong>決定追什麼</strong>小老鼠、毛線球，或你畫的小魚乾。</div><img loading="lazy" src="assets/yarn.png" alt=""></li>
-<li><b>03</b><div><strong>試動作、聽叫聲</strong>設定六種手勢，也能加一組四格新動作。</div><img loading="lazy" src="assets/dog-48.png" alt=""></li>
-<li><b>04</b><div><strong>帶回桌面</strong>下載 .duopet，在「自訂」匯入，或傳給朋友。</div><img loading="lazy" src="assets/crown.png" alt=""></li>
+<li><b>03</b><div><strong>試動作、聽叫聲</strong>搭配五種反應，也能自己匯入四格動作。</div><img loading="lazy" src="assets/dog-48.png" alt=""></li>
+<li><b>04</b><div><strong>帶回桌面</strong>下載 .duopet，從「新增寵物」匯入，或傳給朋友。</div><img loading="lazy" src="assets/crown.png" alt=""></li>
 </ol>
+</section>
+<section id="plans" class="wrap" aria-labelledby="plans-title">
+  <div class="plan-intro">
+    <div class="eyebrow"><span></span> 版本與價格</div>
+    <h2 id="plans-title">四隻小夥伴，<br>一起帶回家<span class="period">。</span></h2>
+    <p>基礎版預定售價 US$1，目前<strong>限時免費</strong>。無須註冊，也不用綁卡。已安裝的版本可繼續使用，更新不扣貓幣。</p>
+    <div class="plan-friends" aria-hidden="true"><img loading="lazy" src="assets/duo-34.png" alt=""><img loading="lazy" src="assets/ink-34.png" alt=""><img loading="lazy" src="assets/dog-34.png" alt=""><img loading="lazy" src="assets/bun-34.png" alt=""></div>
+    <a href="#get-app" class="jump-install">免費下載基礎版 <span>↑</span></a>
+  </div>
+  <div class="comparison">
+    <table>
+      <caption>功能與加購項目</caption>
+      <thead><tr><th scope="col">你的夥伴</th><th scope="col">基礎版</th><th scope="col">AI 寵物<small>規劃中</small></th><th scope="col">進階動作<small>規劃中</small></th></tr></thead>
+      <tbody>
+        <tr class="price"><th scope="row">費用</th><td>免費<small>限時開放</small></td><td>100 貓幣<small>每隻</small></td><td>100 貓幣<small>每隻每組</small></td></tr>
+        <tr><th scope="row">四隻內建寵物</th><td>包含</td><td colspan="2">沿用基礎版</td></tr>
+        <tr><th scope="row">追鼠、餵食、玩具</th><td>包含</td><td>包含</td><td>沿用</td></tr>
+        <tr><th scope="row">匯入、裝扮與更新</th><td>免費</td><td>免費</td><td>免費</td></tr>
+        <tr><th scope="row">AI 製作角色</th><td>無</td><td>含基本動作</td><td>沿用角色</td></tr>
+        <tr><th scope="row">陪你打字</th><td>內建四隻</td><td colspan="2">自訂寵物暫不支援</td></tr>
+<tr><th scope="row">專屬動作</th><td>自行匯入</td><td>自行匯入</td><td>AI 製作一組</td></tr>
+      </tbody>
+    </table>
+    <p><strong>貓幣尚未開放購買。</strong> 預計 US$1 可換 100 貓幣。製作一隻寵物，再為牠加購一組動作，共 200 貓幣。小屋、計時與現有互動都可以先玩。</p>
+  </div>
 </section>
 <section id="faq" class="wrap">
 <h2>常見問題</h2>
 <div class="faq">
-<details open><summary>下載後，怎麼打開寵物清單和調大小？</summary><p>在 Windows 上開啟 Duoduo.exe，左鍵點工作列右下角的貓圖示。看不到時，先展開隱藏圖示，或再開一次程式。到「寵物」拉第一條滑桿調整大小，第二條調整追逐目標，第三條往右拉會多走一會兒才跑。<a href="#list">看設定畫面</a></p></details>
-<details><summary>要去哪裡換動作？怎麼讓牠叫一聲？</summary><p>到「自訂」點任一手勢，選擇揮爪、歪頭、翻滾、撒嬌、趴睡或跳起。按 Ctrl + Alt + J 試聽，若快捷鍵被占用，請看「互動」頁顯示的按鍵，或直接按清單下方的叫聲按鈕。關掉「自動叫聲」仍可手動試聽，音量拉到零則完全靜音。</p></details>
-<details><summary>網頁上的設定會自動改動我的桌面嗎？</summary><p>首頁只供試玩，桌寵提醒會加快出現。想把搭配帶回去，請到<a href="studio.html">寵物工坊</a>下載 .duopet，再到桌面版「自訂」選「匯入寵物」。新寵物會加入清單。在頭像列滾動或拖動下方的橫桿，隨時能換回以前的夥伴。</p></details>
+<details><summary>怎麼在另一台電腦找到 DodoPad？</summary><p>在 Google 搜尋「DodoPad 多多追鼠」，認明本站網址。用 <button type="button" data-share>分享官網</button> 取得連結和 QR Code，或按 Ctrl + D 收藏。請從本頁取得 Windows 版本。</p></details>
+<details open><summary>下載後，怎麼打開寵物清單和調大小？</summary><p>執行 DodoPad-Setup.exe，按「開始安裝」。完成後開啟寵物清單，或雙擊桌面的 DodoPad 多多追鼠。使用免安裝版時，左鍵點工作列右下角的貓圖示。看不到時，先展開隱藏圖示，或再開一次程式。到「寵物」拉第一條滑桿調整大小，第二條調整追逐目標，第三條往右拉會多走一會兒才跑。<a href="#list">看設定畫面</a></p></details>
+<details><summary>怎麼改左、右鍵動作？怎麼讓牠叫一聲？</summary><p>在追鼠模式開啟「互動」，每張卡右上方是開關。點動作名稱，可改成揮爪、歪頭、翻滾、撒嬌、趴睡或跳起。點清單底部的叫聲按鈕，或按 Ctrl + Alt + J 試聽。音量和可用的快捷鍵都在「設定」。</p></details>
+<details><summary>網頁上的設定會自動改動我的桌面嗎？</summary><p>首頁只供試玩，桌寵提醒會加快出現。想把搭配帶回去，請到<a href="studio.html">寵物工坊</a>下載 .duopet，再到桌面版的「新增寵物」選「匯入寵物」。新寵物會加入清單。在頭像列滾動或拖動下方的橫桿，隨時能換回以前的夥伴。</p></details>
 <details><summary>可以換回原本的指標，或暫停追鼠嗎？</summary><p>到「裝扮」選「原指標」就能保留寵物並換回原來的滑鼠。按 Ctrl + Alt + P 切換「桌寵模式」與「繼續追鼠」。要讓牠暫時消失，右鍵點工作列的貓圖示，選「暫時隱藏」。要關閉程式，請右鍵點工作列的貓圖示，選「退出並還原指標」。</p></details>
-<details><summary>怎麼餵食？牠想玩，該怎麼做？</summary><p>點清單的「餵食」選香烤魚、嫩雞丁或胡蘿蔔，等牠吃完就會增加飽食度。桌寵出現餓肚子的提示時，點牠就能挑食物。出現玩具提示時，點牠就能玩一輪，結束後會回到原位。忙的時候可以不理會，親密度不會因此減少。</p></details>
-<details><summary>為什麼捲動網頁時不翻滾了？</summary><p>滾輪反應預設關閉。想讓牠翻滾，在追鼠時畫一個圈，或在「互動」開啟滾輪回應。選「裝扮 → 腳印」，左鍵會留一枚印記，右鍵會留一對。</p></details>
-<details><summary>照片、文字描述和滑鼠軌跡怎麼處理？</summary><p>內建搭配和 PNG 匯入都在瀏覽器內處理。若使用 AI，確認生成後才會把該步描述與相關圖片送至開發者的服務並交由 OpenAI 處理。服務以短期匿名識別碼管控用量，不在資料庫儲存描述或相片。桌面程式在本機以短暫的移動資料辨識手勢，不上傳或寫入軌跡檔。</p></details>
-<details><summary>支援哪些電腦？如何核對下載檔？</summary><p>適用於 Windows 10 / 11 x64。程式免安裝，尚未數位簽章，Windows 可能提示發行者不明。請確認下載來源與檔案。若舊版還在執行，先選「退出並還原指標」，再開新版，原有偏好會保留。</p>
-<p>Duoduo.exe · 7.2.0 · SHA-256　<button type="button" data-verify>在本機核對</button></p><code id="checksum" data-bytes="17840128">E749FD495B517E4168AD5CF49008F5046085CF457E9A75F06DD932DDEEA0F1A3</code></details>
+<details><summary>怎麼餵食？牠想玩，該怎麼做？</summary><p>點清單的「餵食」選香烤魚、嫩雞丁或胡蘿蔔，等牠吃完就會增加飽食度。滑鼠停在桌寵上，左側挑食物、右側挑玩具。桌寵出現餓肚子的提示時，點牠就能挑食物。出現玩具提示時，點牠拿起玩具，再按住滑鼠畫路線或蓄力。玩完會回到原位。忙的時候可以不理會，親密度不會因此減少。</p></details>
+<details><summary>為什麼捲動網頁時不翻滾了？</summary><p>滾輪反應預設關閉。想讓牠翻滾，在追鼠時畫一個圈，或在「互動」開啟滾輪回應。追鼠時左鍵留一枚腳印，右鍵留一對，在點擊處淡出。可到「設定」單獨關閉。</p></details>
+<details><summary>什麼時候會用到貓幣？更新要重新購買嗎？</summary><p>目前沒有收款。四隻內建寵物、現成範例和本機匯入都能免費使用。規劃中的貓幣用於請 AI 畫一隻新寵物，或為牠加一組專屬動作。預計先預覽，確認後下載寵物檔，在同一個程式匯入即可。同一份成品重新下載和程式更新都不另扣款。</p></details>
+<details><summary>照片、文字描述和滑鼠軌跡怎麼處理？</summary><p>開啟更新提醒時，程式每天向官網核對版本號，官網未回應時會改查專案的備援頁。內建搭配和 PNG 匯入都在瀏覽器內處理。公開版未開放線上 AI 與新角色生成，不需要申請帳號或填寫 API 金鑰。桌面程式在本機以短暫的移動資料辨識手勢，不上傳或寫入軌跡檔。</p></details>
+<details><summary>以前下載過，怎麼更新或開機啟動？</summary><p>點「設定」開啟「每天自動檢查」。有新版時，點 Windows 通知即可回到設定，也可以自己按「檢查更新」。</p><p>安裝版請下載新版安裝檔，退出舊版後執行一次，不必先解除安裝。免安裝版可在退出後換成新的 Duoduo.exe。收藏和偏好會保留。若舊版沒有更新提醒，請先從這裡手動更新一次。Microsoft Store 版由商店管理更新。</p><p>開機自動啟動預設關閉，可在「設定」開啟。解除安裝請到 Windows「已安裝的應用程式」。</p></details>
+<details><summary>專注倒數在哪裡？時間到了怎麼提醒？</summary><p>在「專注」選 15、25 或 50 分鐘，或選 5 分鐘休息。開啟「顯示倒數」後，桌寵把時間放在身旁或小屋外，追鼠模式放在螢幕一角。到點會換成橘色提醒，Windows 也會發出靜音通知。關閉倒數顯示仍然會計時。</p></details>
+<details><summary>紙飛機、減號和短句怎麼出現？</summary><p>切到桌寵，在「陪伴」開啟「陪我打字」。Enter 會送出紙飛機，2 秒內按退格鍵 5 次會掉下減號鍵帽，Ctrl + C 或 Ctrl + V 會冒出紙張。連續快速輸入還可能看見雲朵、信封、貓耳或星光對話框。玩伴共用一句話，可在「陪伴」關閉「偶爾說話」。</p></details>
+<details><summary>打字時會記錄文字嗎？</summary><p>桌寵模式只在本機判斷動作，不保存輸入文字，也不讀取剪貼簿。從「陪伴」關閉「陪我打字」就會停止接收鍵盤事件。追鼠模式與匯入的寵物不使用這個功能。</p></details>
+<details><summary>支援哪些電腦？如何核對下載檔？</summary><p>適用於 Windows 10 / 11 x64。可選安裝版或免安裝版，兩者尚未數位簽章，Windows 可能提示發行者不明。請確認下載來源與檔案。若舊版還在執行，先選「退出並還原指標」，再開新版，原有偏好會保留。</p>
+<p>DodoPad-Setup.exe · 7.4.2 · SHA-256　<button type="button" data-verify>在本機核對</button></p><code id="checksum" data-bytes="24032256">246998BC154B9503621F6FB43C37C298BC109510FF5F8DB275C46F4C7B3F815E</code>
+<p>Duoduo.exe · 免安裝版 · SHA-256</p><code id="portable-sum" data-bytes="25142784">86436F4090652DA1610D35C69592923DA485E2206B1D7255C06486FDEF654C1C</code></details>
 </div>
 </section>
 </main>
 <dialog id="verify-download" aria-labelledby="check-title">
  <form method="dialog"><button aria-label="關閉核對視窗">×</button></form>
- <div class="eyebrow">WINDOWS · 多多追鼠 7.2.0</div>
+ <div class="eyebrow">WINDOWS · 多多追鼠 7.4.2</div>
  <h2 id="check-title">核對下載的程式</h2>
- <p>選擇剛下載的 Duoduo.exe。比對會在你的瀏覽器內進行，不會執行或上傳檔案。</p>
+ <p>選擇剛下載的安裝版或免安裝版。比對會在你的瀏覽器內進行，不會執行或上傳檔案。</p>
  <label class="check-file">選取下載的檔案<input type="file" id="check-file" accept=".exe" aria-label="選取已下載的多多追鼠"></label>
  <div id="check-result" role="status" aria-live="polite">等待選取檔案</div>
  <details><summary>查看這一版的 SHA-256</summary><code id="check-digest"></code></details>
  <p class="small">這一版沒有數位簽章。比對只能確認檔案內容與本頁記錄相同，無法驗證發行者身分。若來源不明或核對失敗，請勿執行。</p>
 </dialog>
-<footer><div class="wrap"><a class="brand" href="#top"><svg><use href="#paw"/></svg>多多追鼠</a><a href="Duoduo.exe?v=7.2" download>下載 Windows 版 ↓</a></div></footer>
+<dialog id="sharing" aria-labelledby="share-title">
+<form method="dialog"><button aria-label="關閉" class="share-close">×</button></form>
+<h2 id="share-title">帶多多去另一台電腦</h2>
+<p>掃描 QR Code 或把網址傳給自己，在 Windows 上開啟下載。</p>
+<img src="assets/official.svg" alt="DodoPad 多多追鼠官網 QR Code" width="190" height="190">
+<a id="share-link" href="https://dodopad.pottedferret10.chatgpt.site/">https://dodopad.pottedferret10.chatgpt.site/</a>
+<button type="button" id="copy-site">複製官網網址</button><span id="copy-status" role="status"></span>
+</dialog>
+<footer><div class="wrap"><a class="brand" href="#top"><img src="assets/dodopad.png" alt="" width="42" height="42">DodoPad <span>多多追鼠</span></a><div class="footer-links"><a href="support.html">使用說明</a><a href="privacy.html">隱私權政策</a><a href="DodoPad-Setup.exe?v=7.4.2" download>下載 Windows 版 ↓</a></div></div></footer>
 </body></html>

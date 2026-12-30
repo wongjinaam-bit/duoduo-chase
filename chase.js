@@ -7,7 +7,7 @@ const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 let who='duo',name='多多',x,y,w,h,scale,dir=1,phase=0,lastStep=0,held=false,pose=34;
 let action=0,queued=false,speed=0,sprint=0;
 const motion=window.DuoMotion;
-const still={36:80,37:83};
+const still={36:80,37:83,55:53,34:108};
 const sequence={
   36:motion.paw,37:motion.tilt,51:motion.roll,47:motion.look,55:motion.dizzy,34:motion.wait,
   45:[{tile:41,delay:125},{tile:44,delay:155},{tile:45,delay:670},{tile:44,delay:175}],
@@ -31,25 +31,103 @@ function preload(){
 let flip=false,playing=0,serial=0,keyDirection=1,card=null,active=false,press=null;
 let blinkTimer,actionTimer,returnTimer,quietTimer,idleTick,idleToken=0;
 let turns=[],turnTimer,visible=true;
+const playground=$('roam-layer'),flyout=$('roam-options'),roamBtn=$('roam-switch'),returnHome=$('return-home');
+const fine=matchMedia('(pointer:fine) and (hover:hover)');
+let roaming=false,fullPage=!reduce.matches&&fine.matches,petX=0,petY=0,flightTime=0;
+let restPoint=null;
+function worldSize(){
+  w=document.documentElement.clientWidth;h=innerHeight;
+  scale=Math.min(Number(size.value)/240,(h-18)/190,(w-20)/280);
+}
+function freeRoam(e){
+  if(roaming||stage.hidden||!fullPage||!fine.matches||reduce.matches||e.pointerType!=='mouse')return;
+  const r=actor.getBoundingClientRect();
+  petX=clamp(r.left+r.width*.5,0,innerWidth);
+  petY=clamp(r.bottom,0,innerHeight);
+  const prev=stage.getBoundingClientRect();
+  x+=prev.left;y+=prev.top;
+  worldSize();roaming=true;active=true;flightTime=performance.now();
+  playground.hidden=false;playground.append(actor,mouse);
+  stage.classList.add('exploring');
+  returnHome.hidden=false;stage.classList.remove('active');
+  preload();
+}
+function dockRoam(){
+  if(!roaming)return;
+  roaming=false;held=false;press=null;active=false;restPoint=null;
+  playground.hidden=true;returnHome.hidden=true;
+  stage.classList.remove('exploring');stage.insertBefore(actor,returnHome);stage.insertBefore(mouse,returnHome);
+  cancel();reset();
+}
+function roamOptions(){
+  flyout.hidden=stage.hidden||!fine.matches||reduce.matches;
+  roamBtn.setAttribute('aria-checked',String(fullPage));
+  if(!fullPage||flyout.hidden)dockRoam();
+}
+function recall(){fullPage=false;roamOptions()}
+roamBtn.onclick=()=>{fullPage=!fullPage;roamOptions()};
+$('recall').onclick=recall;
+fine.addEventListener('change',roamOptions);
+reduce.addEventListener('change',roamOptions);
+function stampHere(cx,cy,right){
+  if(reduce.matches)return;
+  const image='assets/print-'+who+'.png';
+  for(let i=0;i<(right?2:1);i++){
+    const print=document.createElement('img');
+    print.src=image;print.className='little-print';print.alt='';
+    print.style.cssText='left:'+clamp(cx+(i?13:-3),12,innerWidth-14)+'px;top:'+clamp(cy-(i?12:0),12,innerHeight-14)+'px;animation-delay:'+(i?.42:.24)+'s';
+    document.body.append(print);setTimeout(()=>print.remove(),1400);
+  }
+}
 function paint(){
   queued=false;
   const id=action||pose,src=frame(id),img=load(src);
   if(!img.naturalWidth){img.onload=defer;return}
+  if(!w||!h||stage.hidden)return;
   if(actor.getAttribute('src')!==src)actor.src=src;
   const [fw,fh]=window.DuoFrames[who+'-'+id]||[110,152];
-  const drawScale=Math.min(scale,(w-18)/fw,(h-9)/fh),width=fw*drawScale,height=fh*drawScale;
-  const mw=clamp(w*.145,43,86)*(.84+.16*(Number(size.value)-64)/176);
+  const drawScale=Math.max(.09,Math.min(scale,(w-18)/fw,(h-9)/fh));
+  const width=Math.round(fw*drawScale),height=Math.round(fh*drawScale);
+  const mw=Math.round(roaming?clamp(Number(size.value)*.289,27,73):clamp(w*.145,43,86)*(.84+.16*(Number(size.value)-64)/176));
   const moving=!action&&pose<16,step=moving&&!reduce.matches?Math.floor(phase*1.45)%6:0;
   const msrc='assets/mouse-'+step+'.png';
   if(mouse.getAttribute('src')!==msrc&&load(msrc).naturalWidth)mouse.src=msrc;
-  const tip=clamp(x,12,w-12);
-  const dist=mw*.92+(moving||id===45?width*.5:64*scale)+(id===44||id===45?-mw*.26:5);
-  const face=action&&playing!==45?keyDirection:dir;
-  const mid=clamp(tip-face*dist+(id===80?face*scale*7:0),width/2+4,w-width/2-4);
-  const lift=moving&&pose>=8?[16,9,5,4,4,9,15,11][pose-8]*scale*2.5:0;
-  const bottom=clamp(y+scale*51,Math.max(Math.min(scale*158,h-8),height)+4,h-6);
-  actor.style.cssText='width:'+width+'px;height:'+height+'px;left:'+(mid-width/2)+'px;top:'+Math.max(2,bottom-height-lift)+'px;transform:scaleX('+(flip?-face:face)+')';
-  mouse.style.cssText='width:'+mw+'px;left:'+(tip-mw*.92)+'px;top:'+(clamp(y,mw*.46,h-mw*.54)-mw*.34)+'px;transform-origin:92% 40%;transform:scaleX('+face+')';
+  const tip=clamp(x,1,w-1);
+  const locked=action&&playing!==45;
+  let face=locked?keyDirection:dir;
+  const reach=mw*.92+(moving||id===45?width*.5:64*scale)+5;
+  if(!locked){
+    // Keep the animal on one side of the pointer until there is real room
+    // for a turn. Never flip solely because the pointer crossed mid-screen.
+    if(roaming&&Math.abs(tip-petX)>mw*.56)face=tip>petX?1:-1;
+    const pad=Math.min(.42*w,mw*.92+width+6);
+    if(tip<pad&&face>0)face=-1;
+    else if(tip>w-pad&&face<0)face=1;
+    dir=face;
+  }
+  const nose=clamp(tip,face===1?mw*.92:mw*.08,face===1?w-mw*.08:w-mw*.92);
+  let mid=clamp(nose-face*reach+(id===80?face*scale*13:0),width/2+3,w-width/2-3);
+  const lift=moving&&pose>=8?[16,9,5,4,4,9,15,11][pose-8]*scale*2.28:0;
+  let bottom=clamp(y+scale*(id===80?94:66),Math.max(Math.min(scale*157,h-8),height)+4,h-5);
+  if(roaming){
+    const now=performance.now(),dt=clamp((now-flightTime)/1000,.004,.047);
+    flightTime=now;
+    const oldX=petX,oldY=petY;
+    if(locked&&restPoint){mid=restPoint.x;bottom=restPoint.y}
+    const lag=1-Math.exp(-dt/(locked?.045:.068));
+    petX+=lag*(mid-petX);petY+=lag*(bottom-petY);
+    const movingTo=Math.hypot(petX-mid,petY-bottom)>.72;
+    if(movingTo)defer();
+    if(!locked&&Math.abs(petX-tip)>3)face=tip>=petX?1:-1;
+    if(!locked&&movingTo&&now-lastStep>60&&now-lastStep<210){
+      phase+=Math.hypot(oldX-petX,oldY-petY)/Math.max(9,scale*39);
+      pose=(speed>975?[8,15,9,10,11,12,13,14]:[0,1,2,3,4,7,5,6])[Math.floor(phase)%8];
+    }
+    mid=clamp(petX,width/2+1,w-width/2-1);bottom=clamp(petY,height+2,h-2);
+  }
+  actor.style.cssText='width:'+width+'px;height:'+height+'px;left:'+Math.round(mid-width/2)+'px;top:'+Math.round(Math.max(1,bottom-height-lift))+'px;transform:scaleX('+(flip?-face:face)+')';
+  const pointerFace=locked?keyDirection:dir;
+  mouse.style.cssText='width:'+mw+'px;left:'+Math.round(nose-mw*.92)+'px;top:'+Math.round(clamp(y,mw*.4,h-mw*.53)-mw*.342)+'px;transform-origin:92% 40%;transform:scaleX('+pointerFace+')';
 }
 function defer(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 function hint(){ $('hint').textContent=(touch?'拖動手指':'移動滑鼠')+'，讓'+name+'追追看' }
@@ -58,7 +136,7 @@ function stopRest(){
 }
 function idle(){
   stopRest();pose=34;speed=sprint=0;defer();
-  if(stage.hidden||reduce.matches||!visible||document.hidden||playing||held)return;
+  if(stage.hidden||reduce.matches||(!visible&&!roaming)||document.hidden||playing||held)return;
   const token=idleToken;
   let i=0;
   function rest(){
@@ -72,6 +150,7 @@ function idle(){
 }
 function reset(){
   if(stage.hidden)return;
+  if(roaming){worldSize();defer();return}
   w=stage.clientWidth;h=stage.clientHeight;
   const v=(Number(size.value)-64)/176;
   scale=Math.min((h-48)/157,(w-38)/205)*(.33+.67*Math.pow(v,.7));
@@ -96,14 +175,15 @@ function releaseCard(){
 }
 function cancel(){
   ++serial;clearTimeout(actionTimer);clearTimeout(returnTimer);clearTimeout(turnTimer);
-  turns=[];action=playing=0;flip=false;releaseCard();stage.dataset.busy='false';stage.dataset.turning='false';
+  turns=[];restPoint=null;action=playing=0;flip=false;releaseCard();stage.dataset.busy='false';stage.dataset.turning='false';
 }
 async function react(id,button=null,reverse=false){
   if(stage.hidden&&!button)return;
   if(!button&&id===playing&&[36,37].includes(id))return;
   cancel();stopRest();playing=id;
   const token=serial,frames=sequence[id];
-  keyDirection=dir;
+  keyDirection=roaming&&Math.abs(x-petX)>3?x>petX?1:-1:dir;
+  if(roaming&&id!==45)restPoint={x:petX,y:petY};
   if(id===48)playCall();
   if(button){
     card=button;card.setAttribute('aria-pressed','true');
@@ -176,14 +256,14 @@ function recognize(nx,ny,now){
     turnTimer=setTimeout(()=>{if(!playing&&!held&&active)react(47)},115);
   }
 }
+function mwEdge(){return Math.min(.38*w,scale*124+46)}
 function follow(nx,ny,gesture=true){
   const now=performance.now(),dx=nx-x,dy=ny-y,d=Math.hypot(dx,dy);
   stage.classList.add('active');active=true;clearTimeout(returnTimer);
   if(gesture&&d<1.8)return;
-  if(Math.abs(dx)>2)dir=dx>0?1:-1;
+  if(Math.abs(dx)>2&&!playing)dir=dx>0?1:-1;
   x=nx;y=ny;
-  if(dir>0&&x<w*.38)dir=-1;
-  else if(dir<0&&x>w*.62)dir=1;
+  if(!roaming){if(x<mwEdge())dir=-1;else if(x>w-mwEdge())dir=1;}
   if(held&&press&&playing!==45&&Math.hypot(nx-press.x,ny-press.y)>13&&now-press.t>70)react(45);
   const dt=clamp(now-lastStep,1,80);
   speed+=(Math.min(d*1000/dt,2600)-speed)*(1-Math.exp(-dt/53));
@@ -196,33 +276,61 @@ function follow(nx,ny,gesture=true){
   stopRest();quietTimer=setTimeout(idle,165);defer();
 }
 function pointer(e,gesture=true){
-  const r=stage.getBoundingClientRect();
-  follow(clamp(e.clientX-r.left,0,w),clamp(e.clientY-r.top,0,h),gesture);
+  if(roaming)follow(clamp(e.clientX,0,w),clamp(e.clientY,0,h),gesture);
+  else{const r=stage.getBoundingClientRect();follow(clamp(e.clientX-r.left,0,w),clamp(e.clientY-r.top,0,h),gesture)}
 }
 function leave(){
-  if(held)return;active=false;clearTimeout(turnTimer);turns=[];
+  if(held||roaming)return;active=false;clearTimeout(turnTimer);turns=[];
   if(!playing){clearTimeout(returnTimer);returnTimer=setTimeout(reset,380)}
 }
-stage.onpointermove=e=>pointer(e);
+function pressAt(e){
+  pointer(e,false);
+  if(e.button===0){held=true;press={x,y,t:performance.now()};react(36)}
+  else if(e.button===2)react(37);
+  if(e.button===0||e.button===2)stampHere(e.clientX,e.clientY,e.button===2);
+}
+function usablePointer(e){
+  return !stage.hidden&&!document.hidden&&!document.querySelector('dialog[open]')&&e.isPrimary&&e.pointerType==='mouse';
+}
+document.addEventListener('pointermove',e=>{
+  if(!usablePointer(e)||!fullPage||e.target.closest('select, input, [contenteditable]'))return;
+  if(!roaming)freeRoam(e);
+  if(roaming){
+    playground.classList.toggle('fade',!!e.target.closest('a,button,summary,input,select,video,label,[contenteditable],dialog,.print,#plans table'));
+    pointer(e);
+  }
+},{passive:true});
+document.addEventListener('pointerdown',e=>{
+  if(!roaming||!usablePointer(e)||stage.contains(e.target)||e.target.closest('a,button,summary,input,select,video,label,[contenteditable]'))return;
+  pressAt(e);
+},{passive:true});
+document.addEventListener('pointerup',()=>{held=false;press=null});
+document.addEventListener('pointercancel',()=>{held=false;press=null});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&roaming){recall();stage.focus({preventScroll:true})}});
+window.addEventListener('resize',()=>{if(roaming){worldSize();defer()}});
+stage.onpointermove=e=>{if(!roaming&&(!fullPage||!fine.matches||e.pointerType!=='mouse'||reduce.matches))pointer(e)};
 stage.onpointerdown=e=>{
-  if(!e.isPrimary||e.button!==0)return;
-  stage.setPointerCapture(e.pointerId);pointer(e,false);
-  held=true;press={x,y,t:performance.now()};react(36);
+  if(!e.isPrimary||e.target.closest('button'))return;
+  if(e.button===0)stage.setPointerCapture(e.pointerId);
+  pressAt(e);
 };
-stage.oncontextmenu=e=>{e.preventDefault();pointer(e,false);react(37)};
+stage.oncontextmenu=e=>{if(!e.target.closest('button'))e.preventDefault()};
 stage.onlostpointercapture=()=>{held=false;press=null};
 stage.onpointercancel=()=>{held=false;press=null;leave()};
 stage.onpointerleave=leave;
 stage.onpointerup=e=>{held=false;press=null;if(e.pointerType==='touch')leave()};
 stage.onkeydown=e=>{
+  if(e.target!==stage)return;
   const dx=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),dy=(e.key==='ArrowDown')-(e.key==='ArrowUp');
-  if(dx||dy){e.preventDefault();follow(clamp(x+dx*22,8,w-8),clamp(y+dy*22,8,h-8))}
+  if(dx||dy){e.preventDefault();if(roaming)recall();follow(clamp(x+dx*22,8,w-8),clamp(y+dy*22,8,h-8))}
   else if(e.key===' '||e.key==='Enter'){e.preventDefault();react(36)}
 };
 const deskPreview=window.createDeskPreview({current:()=>({pet:who,size:Number(size.value)}),voice:playCall});
 function changeMode(park){
   cancel();stopRest();held=false;press=null;deskPreview.stop();
-  stage.hidden=park;$('desk').hidden=!park;
+  if(park&&roaming)dockRoam();
+  stage.hidden=park;$('desk').hidden=!park;$('desk-choices').hidden=!park;
+  roamOptions();
   $('chase-tab').setAttribute('aria-pressed',String(!park));
   $('desk-tab').setAttribute('aria-pressed',String(park));
   if(park){deskPreview.refresh()}else reset();
@@ -239,31 +347,46 @@ pets.forEach(p=>p.onclick=()=>{
   syncWorkshop();reset();deskPreview.swap();
 });
 moves.forEach(b=>b.onclick=()=>react(Number(b.dataset.action),b));
-setSize();new ResizeObserver(reset).observe(stage);
-new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)stopRest();else if(!playing&&!active)idle()}).observe(stage);
+roamOptions();setSize();new ResizeObserver(reset).observe(stage);
+new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(roaming)return;if(!visible)stopRest();else if(!playing&&!active)idle()}).observe(stage);
 
 const guideDescriptions=[
- '第一條滑桿就是寵物大小，從 64 到 240 px。第二條調整追逐目標，第三條往右拉會走久一點才跑。',
- '直接試玩左鍵與右鍵。滾輪回應預設關閉，避免捲動網頁就翻身。按 Ctrl + Alt + J 試聽叫聲。',
- '挑玩伴後，可以切換「一起追」或「接力追」。選玩具就會換指標，按右側按鈕或 Ctrl + Alt + T 開玩。',
- '選好帽子或蝴蝶結，點「試穿走一圈」。還能換成腳印、調整入睡時間，以及在支援的擷取工具裡隱藏寵物。',
- '為六種手勢換動作。把 .duopet 拖到清單，或點「匯入寵物」。頭像列可滾動，也能用下方橫桿切換收藏。',
- '選香烤魚、嫩雞丁或胡蘿蔔，等牠低頭吃完。出場每四分鐘消耗一點飽食度，離線時不扣。',
- '停下時送愛心、撿回玩具後擊掌、歪頭撒嬌。點頭像下方的親密度，就能查看下一個解鎖的反應。',
- '點右上角「桌寵模式」，就能拖曳定位、設定入睡時間、快速陪玩或回右下角。想安靜時，到「陪伴」關閉陪玩邀請。'
+ '第一條滑桿調整寵物大小，範圍是 64 到 240 px。第二條調目標大小，第三條決定什麼速度才會跑起來。',
+ '每張卡右上方是開關。點動作名稱就能改反應，還能在上方試按左、右鍵。輕晃滑鼠只會移動，用力搖晃才會出現反應。',
+ '選一位玩伴，讓牠們一起追或接力。選玩具後按右側按鈕，也可按 Ctrl + Alt + T。雷射筆按住畫線，毛線球和飛盤按住蓄力。',
+ '在追鼠模式挑帽子、蝴蝶結和指標。點「試穿走一圈」看配件轉向，也能把穿搭與動作匯出給朋友。',
+ '匯入 .duopet 或透明的 4 × 4 PNG 動作圖。新夥伴會加入清單，可用滾輪或滑桿找牠。AI 創作目前只展示範例。',
+ '點橘色「餵食」，選香烤魚、嫩雞丁或胡蘿蔔。等牠吃完就會補充飽食度，離線時不扣。',
+ '點頭像列下方的愛心，看看下一個親密反應。陪伴、餵食和玩耍都會累積親密度。',
+ '按「切換桌寵」，再按住寵物拖到想要的位置。這裡可選個性、大小與入睡時間。按「繼續追鼠」就能回來。',
+ '從無背景、聖誕暖屋、書房和廚房挑一個。下方可試播鍵盤與工作動作，按鍵和效果成對顯示。',
+ '選 15、25 或 50 分鐘專注，或休息 5 分鐘。開啟「顯示倒數」，就能在小屋外或螢幕一角讀秒。到點會顯示提醒並發出靜音通知。',
+ '在這裡調叫聲音量、開機啟動、截圖隱藏和腳印。可立即檢查更新，或每天自動核對最新版本。',
+ '第一次使用時跟著六步提示上手。想再看一次，點開左下角「設定」，選「新手教學」。',
+ '切換成桌寵後，「陪伴」會把快捷選單、陪玩、擊掌、目光、小屋動態、短句、打字和工作彩蛋放在一起。',
+ '選擇裝飾後，可同時看牠坐下、慢走和快跑。側面的蝴蝶結掛在頸側，裝飾跟著大小一起調整。'
 ];
 const chapters=[...document.querySelectorAll('[data-guide]')];
 function showGuide(index){
- const src='assets/settings-'+index+'.png';
+ const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.2';
  chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)));
  $('panel').src=src;$('panel').alt='Windows 寵物清單 · '+chapters[index].querySelector('span').textContent;$('full').href=src;
- $('guideText').textContent=guideDescriptions[index];
+ $('guideText').textContent=guideDescriptions[Number(chapters[index].dataset.guide)];
 }
+const modeView=[...document.querySelectorAll('[data-mode-view]')];
+modeView.forEach(b=>b.onclick=()=>{
+ const desk=b.dataset.modeView==='desk';
+ const views=desk?[7,8,12,13,9,5,6,4,10]:[0,1,2,3,9,5,6,4,10];
+ modeView.forEach(m=>m.setAttribute('aria-pressed',String(m===b)));
+ chapters.forEach((c,i)=>{c.dataset.guide=views[i]});
+ chapters[1].querySelector('span').textContent=desk?'桌景':'互動';
+ showGuide(0);
+});
 chapters.forEach((btn,i)=>{
  btn.onclick=()=>showGuide(i);
  btn.onkeydown=e=>{
-  if(!['ArrowDown','ArrowUp'].includes(e.key))return;
-  e.preventDefault();const next=(i+(e.key==='ArrowDown'?1:chapters.length-1))%chapters.length;
+  if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft'].includes(e.key))return;
+  e.preventDefault();const next=(i+chapters.length+({ArrowDown:3,ArrowUp:-3,ArrowRight:1,ArrowLeft:-1}[e.key]))%chapters.length;
   chapters[next].focus();showGuide(next);
  };
 });
@@ -283,7 +406,8 @@ document.addEventListener('visibilitychange',()=>{
 // A local integrity check only. Never send or execute a visitor's file.
 (()=>{
  const box=$('verify-download'),input=$('check-file'),out=$('check-result');
- const checksum=$('checksum').textContent.trim();
+ const downloads=[$('checksum'),$('portable-sum')];
+ const checksum=downloads.map(n=>n.textContent.trim()).join(' · ');
  const tell=(msg,pass)=>{out.textContent=msg;if(pass==null)delete out.dataset.pass;else out.dataset.pass=String(pass)};
  let revision=0;
  $('check-digest').textContent=checksum;
@@ -294,14 +418,15 @@ document.addEventListener('visibilitychange',()=>{
  input.onchange=async()=>{
    const id=++revision,file=input.files?.[0];
    if(!file){tell('等待選取檔案');return}
-   if(file.size!==Number($('checksum').dataset.bytes)){tell('檔案大小和 7.2.0 版不符，請確認版本及下載來源。',false);return}
+   const match=downloads.filter(n=>Number(n.dataset.bytes)===file.size);
+   if(!match.length){tell('檔案大小和 7.4.2 版不符，請確認版本及下載來源。',false);return}
    tell('正在本機比對…');
    try{
      const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
      if(id!==revision)return;
      const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
-     const pass=hash===checksum;
-     tell(pass?'✓ 檔案與本頁的 7.2.0 版相同。':'檔案內容不符，請勿執行。',pass);
+     const pass=match.some(n=>n.textContent.trim()===hash);
+     tell(pass?'✓ 檔案與本頁的 7.4.2 版相同。':'檔案內容不符，請勿執行。',pass);
    }catch{if(id===revision)tell('瀏覽器無法完成比對。請查看下方的 SHA-256。',false)}
  };
 })();

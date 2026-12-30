@@ -102,3 +102,15 @@ ol{padding-left:22px;line-height:1.9}footer{gap:24px;padding:30px 0 42px;font-si
 #snacks small{color:var(--pine)}
 #snacks button:focus-visible{outline-offset:2px}
 @media(max-width:440px){#snacks:not([hidden]){margin-inline:12px}.try button{font-size:.835rem}.try{gap:4px}}
+#dish{z-index:0;pointer-events:none}
+#pet{z-index:1}
+#stand.eating{margin-right:0}
+#stand #hat{z-index:3}
+#plaza .ink-print{position:absolute;z-index:6;width:27px;opacity:0;animation:stamp-down .85s ease both}
+@keyframes stamp-down{0%{opacity:0;transform:translate(-50%,-50%) scale(.38)}22%{opacity:.92;transform:translate(-50%,-50%) scale(1.08) rotate(-14deg)}70%{opacity:.82}100%{opacity:0;transform:translate(-50%,-50%) rotate(-14deg)}}
+.offline a{color:var(--pine);text-decoration:underline;text-underline-offset:3px}
+@media(max-width:590px){.source-options .pick{white-space:normal;text-align:center;line-height:1.35}nav div{gap:10px}.brand{font-size:.98rem}nav a{font-size:.82rem}}
+@media(max-width:390px){nav a[href$="#plans"]{display:none}}
+#plaza .stand.eating{bottom:17px}
+#plaza .foot{bottom:8px;z-index:3}
+#plaza .stand.eating #dish{filter:drop-shadow(0 2px 1px #4d210421)}
