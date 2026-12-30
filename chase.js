@@ -14,17 +14,41 @@ const sequence={
   46:[{tile:37,delay:150},{tile:46,delay:535},{tile:38,delay:240}],
   48:[{tile:37,delay:110},{tile:48,delay:620},{tile:37,delay:230}]
 };
+// Match the desktop gait, including front-facing descent and rear ascent.
+// A short, distance-weighted heading keeps diagonals from alternating views.
+let headingX=0,headingY=0,vertical=0,edgeLane=1;
+const sideWalk=[0,1,2,3,4,7,5,6],sideRun=[8,15,9,10,11,12,13,14];
+function turn(dx,dy,d,dt){
+  if(d<1.8)return;
+  const k=dt>146||d>68?1:1-Math.exp(-Math.max(d/15,dt/54));
+  headingX+=(dx/d-headingX)*k;
+  headingY+=(dy/d-headingY)*k;
+  if(Math.hypot(headingX,headingY)<.22)return;
+  const ratio=Math.abs(headingY)/(Math.abs(headingX)+.00001);
+  if(ratio>1.43){
+    if(!vertical||x<w*.23||x>w*.77)edgeLane=x<w*.5?1:-1;
+    vertical=headingY>0?1:-1;
+  }
+  else if(ratio<.96)vertical=0;
+  if(!vertical&&Math.abs(headingX)>.2)dir=headingX>0?1:-1;
+}
+function stride(fast){
+  const i=Math.floor(phase)%8;
+  if(vertical)return (vertical>0?16:24)+i;
+  return (fast?sideRun:sideWalk)[i];
+}
+function clearBearing(){vertical=0;headingX=headingY=0;lastStep=0}
 const cache=new Map();
 const frame=id=>'assets/'+who+'-'+id+'.png';
 function load(url){
   if(!cache.has(url)){
-    if(cache.size>=45)cache.delete(cache.keys().next().value);
+    if(cache.size>=64)cache.delete(cache.keys().next().value);
     const img=new Image();img.decoding='async';img.src=url;cache.set(url,img);
   }
   return cache.get(url);
 }
 function preload(){
-  for(let i=0;i<16;i++)load(frame(i));
+  for(let i=0;i<32;i++)load(frame(i));
   for(let i=0;i<6;i++)load('assets/mouse-'+i+'.png');
   [34,36,37,44,45,48,77,78,79,80,81,82,83,84].forEach(i=>load(frame(i)));
 }
@@ -83,21 +107,25 @@ function stampHere(cx,cy,right){
 function paint(){
   queued=false;
   const id=action||pose,src=frame(id),img=load(src);
-  if(!img.naturalWidth){img.onload=defer;return}
+  if(!img.naturalWidth){
+   img.onload=defer;
+   img.onerror=()=>{cache.delete(src);if(pose===id&&!action){clearBearing();pose=34;if(id!==34)defer()}};
+   return;
+ }
   if(!w||!h||stage.hidden)return;
   if(actor.getAttribute('src')!==src)actor.src=src;
   const [fw,fh]=window.DuoFrames[who+'-'+id]||[110,152];
   const drawScale=Math.max(.09,Math.min(scale,(w-18)/fw,(h-9)/fh));
   const width=Math.round(fw*drawScale),height=Math.round(fh*drawScale);
   const mw=Math.round(roaming?clamp(Number(size.value)*.289,27,73):clamp(w*.145,43,86)*(.84+.16*(Number(size.value)-64)/176));
-  const moving=!action&&pose<16,step=moving&&!reduce.matches?Math.floor(phase*1.45)%6:0;
+  const moving=!action&&pose<32,step=moving&&!reduce.matches?Math.floor(phase*1.45)%6:0;
   const msrc='assets/mouse-'+step+'.png';
   if(mouse.getAttribute('src')!==msrc&&load(msrc).naturalWidth)mouse.src=msrc;
   const tip=clamp(x,1,w-1);
   const locked=action&&playing!==45;
   let face=locked?keyDirection:dir;
   const reach=mw*.92+(moving||id===45?width*.5:64*scale)+5;
-  if(!locked){
+  if(!locked&&!vertical){
     // Keep the animal on one side of the pointer until there is real room
     // for a turn. Never flip solely because the pointer crossed mid-screen.
     if(roaming&&Math.abs(tip-petX)>mw*.56)face=tip>petX?1:-1;
@@ -106,17 +134,30 @@ function paint(){
     else if(tip>w-pad&&face<0)face=1;
     dir=face;
   }
-  const nose=clamp(tip,face===1?mw*.92:mw*.08,face===1?w-mw*.08:w-mw*.92);
-  let mid=clamp(nose-face*reach+(id===80?face*scale*13:0),width/2+3,w-width/2-3);
-  const lift=moving&&pose>=8?[16,9,5,4,4,9,15,11][pose-8]*scale*2.28:0;
-  let bottom=clamp(y+scale*(id===80?94:66),Math.max(Math.min(scale*157,h-8),height)+4,h-5);
+ const upright=!action&&vertical!==0;
+ const nose=upright?clamp(tip,mw*.38,w-mw*.38):clamp(tip,face===1?mw*.92:mw*.08,face===1?w-mw*.08:w-mw*.92);
+ let mid=clamp(nose-face*reach+(id===80?face*scale*13:0),width/2+3,w-width/2-3);
+ const lift=moving&&pose>=8&&pose<16?[16,9,5,4,4,9,15,11][pose-8]*scale*2.28:0;
+ let bottom=clamp(y+scale*(id===80?94:66),Math.max(Math.min(scale*157,h-8),height)+4,h-5);
+ const noseY=upright?clamp(y,vertical>0?.92*mw:.08*mw,h-(vertical>0?.08*mw:.92*mw)):clamp(y,mw*.4,h-mw*.53);
+ if(upright){
+   // Keep the same paw line on the last step and on settling into a sit.
+   // At an edge, leave a lane beside the mouse so its tail never masks the face.
+   const reference=Math.min(h-10,180*scale);
+   const anchor=noseY+(vertical>0?-mw*.92-6:mw*.92+6+reference);
+   bottom=clamp(anchor,Math.max(reference,height)+3,h-4);
+   const avoid=clamp(Math.abs(bottom-anchor)/(reference*.63+1),0,1);
+   const lane=edgeLane;
+   mid=clamp(nose+lane*avoid*(width*.54+mw*.42+7),width/2+3,w-width/2-3);
+   face=1;
+ }
   if(roaming){
     const now=performance.now(),dt=clamp((now-flightTime)/1000,.004,.047);
     flightTime=now;
     const oldX=petX,oldY=petY;
     // Keep the pointer hotspot usable and put the pet beside controls.
     // The layer never intercepts a button press, text selection or wheel event.
-    if(!locked&&protectedControl&&protectedControl.isConnected){
+    if(!locked&&!upright&&protectedControl&&protectedControl.isConnected){
       const r=protectedControl.getBoundingClientRect();
       if(r.height<150&&mid+width/2>r.left-6&&mid-width/2<r.right+6&&bottom>r.top-8&&bottom-height<r.bottom+8){
         if(r.top>=height+12)bottom=r.top-9;
@@ -124,20 +165,20 @@ function paint(){
       }
     }
     if(locked&&restPoint){mid=restPoint.x;bottom=restPoint.y}
-    const lag=1-Math.exp(-dt/(locked?.045:.068));
+    const lag=1-Math.exp(-dt/(locked?.045:upright?.044:.068));
     petX+=lag*(mid-petX);petY+=lag*(bottom-petY);
     const movingTo=Math.hypot(petX-mid,petY-bottom)>.72;
     if(movingTo)defer();
-    if(!locked&&Math.abs(petX-tip)>3)face=tip>=petX?1:-1;
+    if(!locked&&!upright&&Math.abs(petX-tip)>3)face=tip>=petX?1:-1;
     if(moving&&!locked&&movingTo&&now-lastStep>60&&now-lastStep<165&&!reduce.matches){
       phase+=Math.hypot(oldX-petX,oldY-petY)/Math.max(9,scale*39);
-      pose=(speed>975?[8,15,9,10,11,12,13,14]:[0,1,2,3,4,7,5,6])[Math.floor(phase)%8];
+      pose=stride(speed>975);
     }
     mid=clamp(petX,width/2+1,w-width/2-1);bottom=clamp(petY,height+2,h-2);
   }
   actor.style.cssText='width:'+width+'px;height:'+height+'px;left:'+Math.round(mid-width/2)+'px;top:'+Math.round(Math.max(1,bottom-height-lift))+'px;transform:scaleX('+(flip?-face:face)+')';
   const pointerFace=locked?keyDirection:dir;
-  mouse.style.cssText='width:'+mw+'px;left:'+Math.round(nose-mw*.92)+'px;top:'+Math.round(clamp(y,mw*.4,h-mw*.53)-mw*.342)+'px;transform-origin:92% 40%;transform:scaleX('+pointerFace+')';
+  mouse.style.cssText='width:'+mw+'px;left:'+Math.round(nose-mw*.92)+'px;top:'+Math.round(noseY-mw*.342)+'px;transform-origin:92% 34.2%;transform:'+(upright?'rotate('+(90*vertical)+'deg)':'scaleX('+pointerFace+')');
 }
 function defer(){if(!queued){queued=true;requestAnimationFrame(paint)}}
 function hint(){ $('hint').textContent=(touch?'拖動手指':'移動滑鼠')+'，讓'+name+'追追看' }
@@ -166,7 +207,7 @@ function reset(){
   scale=Math.min((h-48)/157,(w-38)/205)*(.33+.67*Math.pow(v,.7));
   x=w*.5+(scale*110+clamp(w*.145,42,86))*.5;
   turns=[];
-  y=h*.51;dir=1;held=false;press=null;active=false;stage.classList.remove('active');idle();hint();
+  clearBearing();y=h*.51;dir=1;held=false;press=null;active=false;stage.classList.remove('active');idle();hint();
 }
 function setSize(){
   $('sizeValue').value=size.value+' px';size.style.setProperty('--v',(size.value-64)/1.76+'%');reset();
@@ -190,7 +231,7 @@ function cancel(){
 async function react(id,button=null,reverse=false){
   if(stage.hidden&&!button)return;
   if(!button&&id===playing&&[36,37].includes(id))return;
-  cancel();stopRest();playing=id;
+  cancel();stopRest();clearBearing();playing=id;
   const token=serial,frames=sequence[id];
   keyDirection=roaming&&Math.abs(x-petX)>3?x>petX?1:-1:dir;
   if(roaming&&id!==45)restPoint={x:petX,y:petY};
@@ -269,7 +310,7 @@ function follow(nx,ny,gesture=true){
   const now=performance.now(),dx=nx-x,dy=ny-y,d=Math.hypot(dx,dy);
   stage.classList.add('active');active=true;clearTimeout(returnTimer);
   if(gesture&&d<1.8){if(roaming)defer();return}
-  if(Math.abs(dx)>2&&!playing)dir=dx>0?1:-1;
+  if(!playing&&gesture)turn(dx,dy,d,now-lastStep);
   x=nx;y=ny;
   if(!roaming){if(x<mwEdge())dir=-1;else if(x>w-mwEdge())dir=1;}
   if(held&&press&&playing!==45&&Math.hypot(nx-press.x,ny-press.y)>13&&now-press.t>70)react(45);
@@ -280,7 +321,7 @@ function follow(nx,ny,gesture=true){
   phase+=Math.min(d/(run?17:12),dt/(run?40:59));
   if(gesture&&!held&&!playing&&!reduce.matches)recognize(x,y,now);
   lastStep=now;
-  if(!playing||playing===45)pose=reduce.matches?0:(run?[8,15,9,10,11,12,13,14]:[0,1,2,3,4,7,5,6])[Math.floor(phase)%8];
+  if(!playing||playing===45)pose=reduce.matches?(vertical?vertical>0?16:24:0):stride(run);
   stopRest();quietTimer=setTimeout(idle,165);defer();
 }
 function pointer(e,gesture=true){
@@ -354,7 +395,7 @@ $('chase-tab').onclick=()=>changeMode(false);
 stage.onblur=leave;speaker.onclick=()=>deskPreview.active()?deskPreview.sound():react(48);
 size.oninput=()=>{setSize();deskPreview.refresh()};
 pets.forEach(p=>p.onclick=()=>{
-  cancel();who=p.dataset.pet;name=p.textContent.trim();actor.alt=name;$('heroName').textContent=name;
+  cancel();clearBearing();pose=34;who=p.dataset.pet;preload();name=p.textContent.trim();actor.alt=name;$('heroName').textContent=name;
   returnHome.querySelectorAll('[data-cel]').forEach(i=>i.src=frame(i.dataset.cel));
   audio.pause();speaker.classList.remove('playing');
   pets.forEach(b=>b.setAttribute('aria-pressed',String(p===b)));
@@ -369,7 +410,7 @@ const guideDescriptions=[
  '第一條滑桿調整寵物大小，範圍是 64 到 240 px。第二條調目標大小，第三條決定什麼速度才會跑起來。',
  '每張卡右上方是開關。點動作名稱就能改反應，還能在上方試按左、右鍵。輕晃滑鼠只會移動，用力搖晃才會出現反應。',
  '選一位玩伴，讓牠們一起追或接力。選玩具後按右側按鈕，也可按 Ctrl + Alt + T。雷射筆按住畫線，毛線球和飛盤按住蓄力。',
- '在追鼠模式挑帽子、蝴蝶結和指標。點「試穿走一圈」看配件轉向，也能把穿搭與動作匯出給朋友。',
+ '在追鼠模式挑帽子、小花髮夾和指標。點「試穿走一圈」看配件轉向，也能把穿搭與動作匯出給朋友。',
  '匯入 .duopet 或透明的 4 × 4 PNG 動作圖。新夥伴會加入清單，可用滾輪或滑桿找牠。AI 創作目前只展示範例。',
  '點橘色「餵食」，選香烤魚、嫩雞丁或胡蘿蔔。等牠吃完就會補充飽食度，離線時不扣。',
  '點頭像列下方的愛心，看看下一個親密反應。陪伴、餵食和玩耍都會累積親密度。',
@@ -379,11 +420,11 @@ const guideDescriptions=[
  '在這裡調叫聲音量、開機啟動、截圖隱藏和腳印。可立即檢查更新，或每天自動核對最新版本。',
  '第一次使用時跟著六步提示上手。想再看一次，點開左下角「設定」，選「新手教學」。',
  '切換成桌寵後，「陪伴」會把快捷選單、陪玩、擊掌、目光、小屋動態、短句、打字和工作彩蛋放在一起。',
- '選擇裝飾後，可同時看牠坐下、慢走和快跑。側面的蝴蝶結掛在頸側，裝飾跟著大小一起調整。'
+ '選擇裝飾後，可同時看牠坐下、慢走和快跑。頭飾跟著寵物一起縮放，轉身也有側面造型。'
 ];
 const chapters=[...document.querySelectorAll('[data-guide]')];
 function showGuide(index){
- const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.4';
+ const src='assets/settings-'+chapters[index].dataset.guide+'.png?v=7.4.5';
  chapters.forEach((item,i)=>item.setAttribute('aria-pressed',String(index===i)));
  $('panel').src=src;$('panel').alt='Windows 寵物清單 · '+chapters[index].querySelector('span').textContent;$('full').href=src;
  $('guideText').textContent=guideDescriptions[Number(chapters[index].dataset.guide)];
@@ -434,14 +475,14 @@ document.addEventListener('visibilitychange',()=>{
    const id=++revision,file=input.files?.[0];
    if(!file){tell('等待選取檔案');return}
    const match=downloads.filter(n=>Number(n.dataset.bytes)===file.size);
-   if(!match.length){tell('檔案大小和 7.4.4 版不符，請確認版本及下載來源。',false);return}
+   if(!match.length){tell('檔案大小和 7.4.5 版不符，請確認版本及下載來源。',false);return}
    tell('正在本機比對…');
    try{
      const bytes=await crypto.subtle.digest('SHA-256',await file.arrayBuffer());
      if(id!==revision)return;
      const hash=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('').toUpperCase();
      const pass=match.some(n=>n.textContent.trim()===hash);
-     tell(pass?'✓ 檔案與本頁的 7.4.4 版相同。':'檔案內容不符，請勿執行。',pass);
+     tell(pass?'✓ 檔案與本頁的 7.4.5 版相同。':'檔案內容不符，請勿執行。',pass);
    }catch{if(id===revision)tell('瀏覽器無法完成比對。請查看下方的 SHA-256。',false)}
  };
 })();

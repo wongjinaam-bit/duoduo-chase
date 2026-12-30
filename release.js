@@ -12,7 +12,7 @@ document.getElementById('copy-site').onclick=async()=>{
  catch{const range=document.createRange();range.selectNodeContents(link);const s=getSelection();s.removeAllRanges();s.addRange(range);status.textContent='網址已選取，請手動複製。'}
 };
 const current=new URLSearchParams(location.search).get('from');
-const latest='7.4.4';
+const latest='7.4.5';
 if(current&&/^\d{1,3}(?:\.\d{1,3}){1,3}$/.test(current)){
  const a=current.split('.').map(Number),b=latest.split('.').map(Number);
  const i=[0,1,2,3].find(k=>(a[k]||0)!==(b[k]||0));

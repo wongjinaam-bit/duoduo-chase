@@ -28,7 +28,7 @@ window.createDeskPreview=function({current,voice}){
  function model(){
    if(!loader)loader=Promise.resolve().then(async()=>{
      if(!window.WebAssembly||reduce.matches)return null;
-     const response=await fetch('skin.wasm?v=7.4.4');
+     const response=await fetch('skin.wasm?v=7.4.5');
      if(!response.ok)throw Error('offline');
      const {instance}=await WebAssembly.instantiate(await response.arrayBuffer());
      return instance.exports;
@@ -47,7 +47,7 @@ window.createDeskPreview=function({current,voice}){
    const src=target?new Uint8ClampedArray(core.memory.buffer,target,n*n*4):null;
    const working=core&&src&&which>=0;
    let cur=null,age=0,done=false,pixels;
-   function step(id,dt,span){
+   function step(id,dt,span,beat=-1){
      if(id!==cur){
        cur=id;age=0;done=false;
        const [w,h]=window.DuoFrames[name+'-'+id];
@@ -65,7 +65,8 @@ window.createDeskPreview=function({current,voice}){
          core.goal(which,cel,dx,dy,width,height);
        }
      }
-     if(!done&&working){
+     if((!done||beat>=0)&&working){
+       if(beat>=0)core.strike(beat);
        age+=dt;
        const t=span?clamp(age/span,0,1):1;
        const out=core.pose(t+.162*(ease(t)-t));
@@ -100,10 +101,8 @@ window.createDeskPreview=function({current,voice}){
  function drawKeyboard(kind){
    const currentStatus=status;
    if(currentStatus==='typing'&&sendEffect){sendEffect(kind);return}
-   const keys=url('keys-'+current().pet);
    const from=sourcePose(),ids=[100,101,102,103,34,87];
-   start('typing',[from,...ids].map(sprite).concat(keys),async key=>{
-     const sheet=await preload(keys);
+   start('typing',[from,...ids].map(sprite),async key=>{
      const rig=await performer(from,ids,key);
      if(!rig||key!==token)return;
      const start=performance.now(),nap=from>=85&&from<=92;
@@ -122,13 +121,6 @@ window.createDeskPreview=function({current,voice}){
        keep=Math.max(keep,t+2.18);action=kind;
        trigger=Math.max(.77,t+.09);setLabel();
      };
-     function drawKeys(){
-       fx.save();fx.translate(x,y);fx.scale(dir*u,u);
-       const j=reduce.matches?0:Math.floor(phase)%24;
-       fx.drawImage(sheet,0,0,176,128,-88,-200,176,128);
-       fx.drawImage(sheet,j%6*176,128+Math.floor(j/6)*72,176,72,-88,-72,176,72);
-       fx.restore();
-     }
      function special(t){
        if(t<=0||t>1.66||reduce.matches)return;
        fx.save();fx.translate(x,y);fx.scale(dir,1);
@@ -163,12 +155,10 @@ window.createDeskPreview=function({current,voice}){
        const k=t<=keep?
          (nap&&t<.155?87:stage<.31?100:stage<.51?101:stage<.73?102:103):
          (stage>.77?103:stage>.59?102:stage>.37?101:stage>.18?100:34);
-       const settling=rig.step(k,dt,k===87?.145:k===100&&t<=keep?.35:k===101?.275:k===34?.17:.19);
+       if(k===103&&stage===1&&!reduce.matches)phase=(phase+dt*3.7)%16;
+       rig.step(k,dt,k===87?.145:k===100&&t<=keep?.35:k===101?.275:k===34?.17:.19,k===103?Math.round(phase*16)&255:-1);
        fx.clearRect(0,0,W,H);
-       if(k===103&&settling){
-         if(stage===1)phase+=dt*44.4;
-         drawKeys();
-       }else rig.draw();
+       rig.draw();
       fx.save();fx.globalCompositeOperation='destination-over';special(t-trigger);fx.restore();
        balloon.style.opacity=String(reduce.matches?1:clamp(Math.min((t-trigger+.14)*6,(trigger+1.98-t)*4),0,1));
        const half=balloon.offsetWidth*.5;
